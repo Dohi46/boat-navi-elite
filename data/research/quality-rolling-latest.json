@@ -1,8 +1,8 @@
 {
   "schema": "boat-nexus-quality-rolling-v1",
-  "generatedAt": "2026-11-28T15:56:29.695Z",
+  "generatedAt": "2026-11-29T15:55:28.466Z",
   "source": "existing data/auto files only",
-  "files": 14,
+  "files": 15,
   "checks": {
     "errors": 0,
     "warnings": 1
@@ -16,35 +16,34 @@
   ],
   "windows": {
     "7d": {
-      "races": 1140,
-      "settled": 1085,
-      "eligible": 1085,
-      "stake": 542500,
-      "payout": 437660,
-      "hits": 346,
+      "races": 1164,
+      "settled": 1109,
+      "eligible": 1109,
+      "stake": 554500,
+      "payout": 432930,
+      "hits": 340,
       "excluded": 55,
       "days": 7,
       "calendarDays": 7,
       "missingDays": 0,
       "missingDates": [],
-      "roiPercent": 80.67,
-      "profit": -104840,
-      "periodStart": "2026-11-22",
-      "periodEnd": "2026-11-28"
+      "roiPercent": 78.08,
+      "profit": -121570,
+      "periodStart": "2026-11-23",
+      "periodEnd": "2026-11-29"
     },
     "30d": {
-      "races": 2102,
-      "settled": 2001,
-      "eligible": 2000,
-      "stake": 1000000,
-      "payout": 802270,
-      "hits": 636,
+      "races": 2294,
+      "settled": 2193,
+      "eligible": 2192,
+      "stake": 1096000,
+      "payout": 878370,
+      "hits": 695,
       "excluded": 102,
-      "days": 14,
+      "days": 15,
       "calendarDays": 30,
-      "missingDays": 16,
+      "missingDays": 15,
       "missingDates": [
-        "2026-10-30",
         "2026-10-31",
         "2026-11-01",
         "2026-11-02",
@@ -61,24 +60,23 @@
         "2026-11-13",
         "2026-11-14"
       ],
-      "roiPercent": 80.23,
-      "profit": -197730,
-      "periodStart": "2026-10-30",
-      "periodEnd": "2026-11-28"
+      "roiPercent": 80.14,
+      "profit": -217630,
+      "periodStart": "2026-10-31",
+      "periodEnd": "2026-11-29"
     },
     "90d": {
-      "races": 2102,
-      "settled": 2001,
-      "eligible": 2000,
-      "stake": 1000000,
-      "payout": 802270,
-      "hits": 636,
+      "races": 2294,
+      "settled": 2193,
+      "eligible": 2192,
+      "stake": 1096000,
+      "payout": 878370,
+      "hits": 695,
       "excluded": 102,
-      "days": 14,
+      "days": 15,
       "calendarDays": 90,
-      "missingDays": 76,
+      "missingDays": 75,
       "missingDates": [
-        "2026-08-31",
         "2026-09-01",
         "2026-09-02",
         "2026-09-03",
@@ -155,10 +153,10 @@
         "2026-11-13",
         "2026-11-14"
       ],
-      "roiPercent": 80.23,
-      "profit": -197730,
-      "periodStart": "2026-08-31",
-      "periodEnd": "2026-11-28"
+      "roiPercent": 80.14,
+      "profit": -217630,
+      "periodStart": "2026-09-01",
+      "periodEnd": "2026-11-29"
     }
   },
   "days": [
@@ -329,6 +327,18 @@
       "excluded": 42,
       "roiPercent": 84.19,
       "profit": -9960
+    },
+    {
+      "date": "2026-11-29",
+      "races": 192,
+      "settled": 192,
+      "eligible": 192,
+      "stake": 96000,
+      "payout": 76100,
+      "hits": 59,
+      "excluded": 0,
+      "roiPercent": 79.27,
+      "profit": -19900
     }
   ],
   "note": "Virtual v13 picks, not real bets. Calendar windows end at the latest stored date. Missing dates are reported, never counted as zero-return racing days. No profitability guarantee."
