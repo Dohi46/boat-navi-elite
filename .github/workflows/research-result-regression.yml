@@ -1,0 +1,16 @@
+name: Research result regression
+on:
+  push:
+    branches: ['research/result-v14-20261130']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/tests/morning-record-retry.test.cjs
