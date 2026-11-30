@@ -19,9 +19,27 @@
    if(!pred.ok)throw Error(pred.status===404?'この日の朝の予想ファイルが未生成です。GitHub Actionsの朝の自動実行を確認してください。':'予想取得 HTTP '+pred.status);
    const doc=await pred.json();if(doc.date!==d||!Array.isArray(doc.races)||!doc.races.length)throw Error('指定日の朝の予想データがありません（ファイル日付または形式を確認してください）');
    if(date.value!==d)return; // Ignore a stale response after date selection changes.
-   let live=null,liveError='';
-   try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),5000);try{const res=await fetch(resultsUrl(d)+'?t='+Date.now(),{cache:'no-store',signal:controller.signal});if(!res.ok)throw Error('HTTP '+res.status);live=await res.json();if(!live?.programs?.stadiums)throw Error('結果形式が不正です');}finally{clearTimeout(timeout);}}
-   catch(e){liveError=e.message;}
+   let live={programs:{stadiums:{}}},liveError='';
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+     try{
+      const res=await fetch(resultsUrl(d)+'?t='+Date.now(),{cache:'no-store',signal:controller.signal});
+      if(!res.ok)throw Error('HTTP '+res.status);
+      const next=await res.json();if(!next?.programs?.stadiums)throw Error('結果形式が不正です');
+      for(const r of doc.races){
+       const v=String(r.venue),n=String(r.race),race=next.programs.stadiums[v]?.races?.[n];
+       if(race?.date===d&&valid(race.result?.payouts?.trifecta)){
+        const stadium=live.programs.stadiums[v]??={races:{}};stadium.races[n]=race;
+       }
+      }
+      liveError='';
+     }finally{clearTimeout(timeout);}
+    }catch(e){liveError=e.message;}
+    if(date.value!==d)return;
+    if(doc.races.every(r=>valid(live.programs.stadiums[String(r.venue)]?.races?.[String(r.race)]?.result?.payouts?.trifecta)||valid(r.result?.winningCombinations)))break;
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500));
+   }
    const rows=doc.races.map(r=>{
     const race=live?.programs?.stadiums?.[String(r.venue)]?.races?.[String(r.race)];
     const p=race?.date===d?race?.result?.payouts?.trifecta:null;
