@@ -15651,7 +15651,51 @@
           "stake": 100
         }
       ],
-      "result": null
+      "result": {
+        "source": "boatraceopenapi-unofficial",
+        "checkedAt": "2026-12-01T15:38:27.814Z",
+        "winningCombinations": [
+          {
+            "combination": "2-1-3",
+            "amount": 2740
+          }
+        ],
+        "stake": 500,
+        "payout": 0,
+        "hits": 0,
+        "picks": [
+          {
+            "pick": "1-3-2",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-2-3",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-6",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-2-6",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-4",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          }
+        ]
+      }
     },
     {
       "venue": 19,
@@ -15740,7 +15784,51 @@
           "stake": 100
         }
       ],
-      "result": null
+      "result": {
+        "source": "boatraceopenapi-unofficial",
+        "checkedAt": "2026-12-01T15:38:27.814Z",
+        "winningCombinations": [
+          {
+            "combination": "3-4-1",
+            "amount": 4630
+          }
+        ],
+        "stake": 500,
+        "payout": 0,
+        "hits": 0,
+        "picks": [
+          {
+            "pick": "1-3-4",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-2",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-4-3",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-5",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-2-3",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          }
+        ]
+      }
     },
     {
       "venue": 19,
@@ -15829,7 +15917,51 @@
           "stake": 100
         }
       ],
-      "result": null
+      "result": {
+        "source": "boatraceopenapi-unofficial",
+        "checkedAt": "2026-12-01T15:38:27.814Z",
+        "winningCombinations": [
+          {
+            "combination": "1-3-2",
+            "amount": 830
+          }
+        ],
+        "stake": 500,
+        "payout": 830,
+        "hits": 1,
+        "picks": [
+          {
+            "pick": "1-2-3",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-2",
+            "stake": 100,
+            "hit": true,
+            "payout": 830
+          },
+          {
+            "pick": "1-2-4",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-2-6",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-4",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          }
+        ]
+      }
     },
     {
       "venue": 20,
@@ -19027,14 +19159,14 @@
   "skipped": [],
   "lastRunAt": "2026-11-30T23:25:28.494Z",
   "settlement": {
-    "checkedAt": "2026-12-01T13:07:36.722Z",
-    "settledRaces": 141,
-    "pendingRaces": 3,
-    "settledPicks": 705,
-    "hitPicks": 44,
-    "hitRatePercent": 6.24,
-    "stake": 70500,
-    "payout": 54850,
-    "returnRatePercent": 77.8
+    "checkedAt": "2026-12-01T15:38:27.814Z",
+    "settledRaces": 144,
+    "pendingRaces": 0,
+    "settledPicks": 720,
+    "hitPicks": 45,
+    "hitRatePercent": 6.25,
+    "stake": 72000,
+    "payout": 55680,
+    "returnRatePercent": 77.33
   }
 }
