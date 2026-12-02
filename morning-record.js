@@ -70,7 +70,7 @@
      group.append(line);
     });venues.append(group);
    });
-   status.textContent=d+' の朝の予想 '+rows.length+'Rを読み込み済み ／ 最終確認 '+new Date().toLocaleTimeString('ja-JP')+' ／ '+(liveError?'公開結果の取得不可（GitHub保存済み結果のみ反映）：'+liveError:'最新の公開結果を確認')+' ／ 予想は読み取り専用・購入額は仮想';
+   status.textContent=d+' の朝の予想 '+rows.length+'Rを読み込み済み ／ 最終確認 '+new Date().toLocaleTimeString('ja-JP')+' ／ '+(liveError?'公開結果の取得不可（GitHub保存済み結果のみ反映）：'+liveError:(done.length===rows.length?'最新の公開結果を確認':'公開結果に未確定・未取得あり：'+(rows.length-done.length)+'R（中止未判定）'))+' ／ 予想は読み取り専用・購入額は仮想';
   }catch(e){if(date.value===d){status.textContent='朝の自動予想を表示できません（'+d+'）：'+e.message+'。再読み込み後も続く場合は、このエラーを確認してください。';totals.replaceChildren();venues.replaceChildren();}}
   finally{loading=false;refresh.disabled=false;if(date.value!==d)update();}
  }
