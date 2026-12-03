@@ -1,0 +1,30 @@
+name: Research result probe
+on:
+  push:
+    branches: ['research/result-v14-20261203']
+    paths: ['.github/workflows/research-result-probe.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/tests/morning-record-retry.test.cjs
+  official-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch one official result page
+        run: |
+          curl --fail --show-error --silent --location --max-time 30 --retry 1 'https://www.boatrace.jp/owpc/pc/race/raceresult?rno=1&jcd=01&hd=20261202' -o result.html
+          python -c "from pathlib import Path; s=Path('result.html').read_text(encoding='utf-8',errors='replace'); print('bytes',len(s.encode())); print('kimarite label', '決まり手' in s); print('start label', 'スタート情報' in s)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-result-probe
+          path: result.html
+          retention-days: 7
