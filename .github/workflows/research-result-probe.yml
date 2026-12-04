@@ -17,14 +17,40 @@ jobs:
       - run: node --test research/tests/morning-record-retry.test.cjs
   official-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
-      - name: Fetch one official result page
+      - uses: actions/checkout@v4
+      - name: Fetch one day of official result pages
         run: |
-          curl --fail --show-error --silent --location --max-time 30 --retry 1 'https://www.boatrace.jp/owpc/pc/race/raceresult?rno=1&jcd=01&hd=20261202' -o result.html
-          python -c "from pathlib import Path; s=Path('result.html').read_text(encoding='utf-8',errors='replace'); print('bytes',len(s.encode())); print('kimarite label', '決まり手' in s); print('start label', 'スタート情報' in s)"
+          python - <<'PY'
+          import json, pathlib, urllib.request, time
+          doc=json.loads(pathlib.Path('data/auto/2026-12-02.json').read_text())
+          assert doc['date']=='2026-12-02'
+          keys={(int(r['venue']),int(r['race'])) for r in doc['races']}
+          assert all(1<=v<=24 and 1<=n<=12 for v,n in keys)
+          out=pathlib.Path('probe-results'); out.mkdir()
+          rows=[]
+          for v,n in sorted(keys):
+              url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?rno={n}&jcd={v:02d}&hd=20261202'
+              row={'venue':v,'race':n}
+              try:
+                  with urllib.request.urlopen(url,timeout=8) as res:
+                      raw=res.read()
+                      row['http']=res.status
+                  (out/f'{v:02d}-{n:02d}.html').write_bytes(raw)
+                  s=raw.decode('utf-8',errors='replace')
+                  row['kimarite_label']='決まり手' in s
+                  row['start_label']='スタート情報' in s
+              except Exception as e:
+                  row['error']=str(e)
+              rows.append(row)
+              time.sleep(0.5)
+          summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'rows':rows}
+          (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          print({k:v for k,v in summary.items() if k!='rows'})
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: official-result-probe
-          path: result.html
+          path: probe-results/
           retention-days: 7
