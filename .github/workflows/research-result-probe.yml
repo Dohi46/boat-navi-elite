@@ -17,10 +17,10 @@ jobs:
       - run: node --test research/tests/morning-record-retry.test.cjs
   official-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch three official result pages (diagnostic)
+      - name: Fetch one day of official result pages
         run: |
           python - <<'PY'
           import json, pathlib, urllib.request, time
@@ -30,7 +30,7 @@ jobs:
           assert all(1<=v<=24 and 1<=n<=12 for v,n in keys)
           out=pathlib.Path('probe-results'); out.mkdir()
           rows=[]
-          for v,n in sorted(keys)[:3]:
+          for v,n in sorted(keys):
               url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?rno={n}&jcd={v:02d}&hd=20261202'
               row={'venue':v,'race':n}
               try:
@@ -45,12 +45,12 @@ jobs:
                   row['error']=str(e)
                   row['error_type']=type(e).__name__
               rows.append(row)
-              time.sleep(0.5)
+              time.sleep(1)
           summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'attempted':len(rows),'error_types':dict(__import__('collections').Counter(r['error_type'] for r in rows if 'error_type' in r)),'rows':rows}
           (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
           print({k:v for k,v in summary.items() if k!='rows'})
-          if not summary['kimarite_label']:
-              raise SystemExit('No official result pages with kimarite label obtained')
+          if summary['kimarite_label'] != len(keys):
+              raise SystemExit('Incomplete official result coverage; inspect manifest')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
