@@ -41,15 +41,24 @@ jobs:
                   s=raw.decode('utf-8',errors='replace')
                   row['kimarite_label']='決まり手' in s
                   row['start_label']='スタート情報' in s
+                  import re, html
+                  plain=html.unescape(re.sub(r'<[^>]+>', ' ', s))
+                  plain=re.sub(r'\s+', ' ', plain)
+                  m=re.search(r'決まり手\s*(逃げ|差し|まくり差し|まくり|抜き|恵まれ)(?=\s|$)',plain)
+                  row['kimarite']=m.group(1) if m else None
+                  row['status']='result' if m else 'unresolved'
+                  if not m:
+                      row['cancellation_text_candidates']=[x for x in ('開催中止','レース中止','中止となりました','不成立') if x in plain]
+                      row['missing_reason']='kimarite_value_not_found'
               except Exception as e:
                   row['error']=str(e)
                   row['error_type']=type(e).__name__
               rows.append(row)
               time.sleep(1)
-          summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'attempted':len(rows),'error_types':dict(__import__('collections').Counter(r['error_type'] for r in rows if 'error_type' in r)),'rows':rows}
+          summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'kimarite_values':sum(bool(r.get('kimarite')) for r in rows),'attempted':len(rows),'error_types':dict(__import__('collections').Counter(r['error_type'] for r in rows if 'error_type' in r)),'rows':rows}
           (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
           print({k:v for k,v in summary.items() if k!='rows'})
-          if summary['kimarite_label'] != len(keys):
+          if summary['kimarite_values'] != len(keys):
               raise SystemExit('Incomplete official result coverage; inspect manifest')
           PY
       - uses: actions/upload-artifact@v4
