@@ -6,6 +6,9 @@ on:
       - '.github/workflows/research-official-result-parser.yml'
       - 'research/parse_official_results.py'
       - 'research/tests/test_parse_official_results.py'
+      - 'research/reconcile-official-results.cjs'
+      - 'research/tests/reconcile-official-results.test.cjs'
+      - 'research/tests/fixtures/official-evidence-*.json'
 permissions:
   contents: read
 jobs:
@@ -18,3 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s research/tests -p 'test_parse_official_results.py'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/tests/reconcile-official-results.test.cjs research/tests/morning-record-retry.test.cjs
