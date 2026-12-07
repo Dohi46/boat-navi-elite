@@ -34,7 +34,7 @@ jobs:
           out=pathlib.Path('probe-results'); out.mkdir()
           rows=[]
           from collections import Counter
-          for v,n in sorted(keys):
+          def fetch_one(v,n):
               url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?rno={n}&jcd={v:02d}&hd=20261202'
               row={'venue':v,'race':n}
               try:
@@ -61,9 +61,23 @@ jobs:
               except Exception as e:
                   row['error']=str(e)
                   row['error_type']=type(e).__name__
-              rows.append(row)
               time.sleep(1)
+              return row
+          by_key={}
+          attempts=Counter()
+          for attempt in range(2):
+              pending=sorted(keys - {k for k,r in by_key.items() if r.get('kimarite')})
+              if not pending: break
+              if attempt: time.sleep(7)
+              for v,n in pending:
+                  attempts[(v,n)]+=1
+                  row=fetch_one(v,n)
+                  row['attempts']=attempts[(v,n)]
+                  by_key[(v,n)]=row
+          rows=[by_key[k] for k in sorted(by_key)]
           summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'kimarite_values':sum(bool(r.get('kimarite')) for r in rows),'attempted':len(rows),'error_types':dict(__import__('collections').Counter(r['error_type'] for r in rows if 'error_type' in r)),'rows':rows}
+          summary['total_requests']=sum(attempts.values())
+          summary['retried_races']=sum(n>1 for n in attempts.values())
           summary['registration_candidate_races']=sum(bool(r.get('registration_candidates')) for r in rows)
           summary['actual_entry_verified']=sum(r.get('actual_entry_courses') is not None for r in rows)
           summary['missing_reasons']=dict(Counter(r.get('missing_reason',r.get('error_type','none')) for r in rows))
