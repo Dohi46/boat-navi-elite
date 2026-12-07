@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test research/tests/morning-record-retry.test.cjs
+      - run: python -m unittest discover -s research/tests -p 'test_result_*.py'
   official-probe:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -23,7 +24,9 @@ jobs:
       - name: Fetch one day of official result pages
         run: |
           python - <<'PY'
-          import json, pathlib, urllib.request, time
+          import json, pathlib, urllib.request, time, sys
+          sys.path.insert(0, 'research')
+          from result_evidence import classify
           doc=json.loads(pathlib.Path('data/auto/2026-12-02.json').read_text())
           assert doc['date']=='2026-12-02'
           keys={(int(r['venue']),int(r['race'])) for r in doc['races']}
@@ -47,14 +50,14 @@ jobs:
                   plain=re.sub(r'\s+', ' ', plain)
                   m=re.search(r'決まり手\s*(逃げ|差し|まくり差し|まくり|抜き|恵まれ)(?=\s|$)',plain)
                   row['kimarite']=m.group(1) if m else None
-                  row['status']='result' if m else 'unresolved'
+                  row.update(classify(plain, row['kimarite']))
                   # Candidate registration numbers only: never infer actual entry from lane order.
                   row['registration_candidates']=sorted(set(re.findall(r'(?<=\s)[1-6]\s+([1-9][0-9]{3})\s+(?=[AB][12]\s)',plain)))
                   row['actual_entry_courses']=None
                   row['entry_missing_reason']='explicit_course_mapping_not_verified'
                   if not m:
                       row['cancellation_text_candidates']=[x for x in ('開催中止','レース中止','中止となりました','不成立') if x in plain]
-                      row['missing_reason']='kimarite_value_not_found'
+                      # Keep conservative missing reason from classify().
               except Exception as e:
                   row['error']=str(e)
                   row['error_type']=type(e).__name__
