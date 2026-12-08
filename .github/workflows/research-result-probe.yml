@@ -2,7 +2,7 @@ name: Research result probe
 on:
   push:
     branches: ['research/result-v14-20261203']
-    paths: ['.github/workflows/research-result-probe.yml']
+    paths: ['.github/workflows/research-result-probe.yml', 'research/**']
 permissions:
   contents: read
 jobs:
