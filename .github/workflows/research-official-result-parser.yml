@@ -9,6 +9,7 @@ on:
       - 'research/reconcile-official-results.cjs'
       - 'research/tests/reconcile-official-results.test.cjs'
       - 'research/tests/fixtures/official-evidence-*.json'
+      - 'validation/refund-audit/**'
 permissions:
   contents: read
 jobs:
@@ -24,4 +25,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test research/tests/reconcile-official-results.test.cjs research/tests/morning-record-retry.test.cjs
+      - run: node --test research/tests/reconcile-official-results.test.cjs research/tests/morning-record-retry.test.cjs validation/refund-audit/audit.test.cjs
