@@ -17178,7 +17178,51 @@
           "stake": 100
         }
       ],
-      "result": null
+      "result": {
+        "source": "boatraceopenapi-unofficial",
+        "checkedAt": "2026-12-12T23:53:37.385Z",
+        "winningCombinations": [
+          {
+            "combination": "1-2-3",
+            "amount": 590
+          }
+        ],
+        "stake": 500,
+        "payout": 590,
+        "hits": 1,
+        "picks": [
+          {
+            "pick": "1-3-2",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-2-3",
+            "stake": 100,
+            "hit": true,
+            "payout": 590
+          },
+          {
+            "pick": "1-3-5",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-2-5",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          },
+          {
+            "pick": "1-3-4",
+            "stake": 100,
+            "hit": false,
+            "payout": 0
+          }
+        ]
+      }
     },
     {
       "venue": 23,
@@ -18161,5 +18205,16 @@
     }
   ],
   "skipped": [],
-  "lastRunAt": "2026-12-12T23:15:55.025Z"
+  "lastRunAt": "2026-12-12T23:15:55.025Z",
+  "settlement": {
+    "checkedAt": "2026-12-12T23:53:37.385Z",
+    "settledRaces": 1,
+    "pendingRaces": 203,
+    "settledPicks": 5,
+    "hitPicks": 1,
+    "hitRatePercent": 20,
+    "stake": 500,
+    "payout": 590,
+    "returnRatePercent": 118
+  }
 }
