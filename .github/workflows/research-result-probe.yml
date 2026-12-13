@@ -26,7 +26,7 @@ jobs:
           python - <<'PY'
           import json, pathlib, urllib.request, time, sys
           sys.path.insert(0, 'research')
-          from result_evidence import classify
+          from result_evidence import classify_official_html
           doc=json.loads(pathlib.Path('data/auto/2026-12-02.json').read_text())
           assert doc['date']=='2026-12-02'
           keys={(int(r['venue']),int(r['race'])) for r in doc['races']}
@@ -50,7 +50,7 @@ jobs:
                   plain=re.sub(r'\s+', ' ', plain)
                   m=re.search(r'決まり手\s*(逃げ|差し|まくり差し|まくり|抜き|恵まれ)(?=\s|$)',plain)
                   row['kimarite']=m.group(1) if m else None
-                  row.update(classify(plain, row['kimarite']))
+                  row.update(classify_official_html(s, plain, row['kimarite'], row['http']))
                   # Candidate registration numbers only: never infer actual entry from lane order.
                   row['registration_candidates']=sorted(set(re.findall(r'(?<=\s)[1-6]\s+([1-9][0-9]{3})\s+(?=[AB][12]\s)',plain)))
                   row['actual_entry_courses']=None
@@ -66,7 +66,7 @@ jobs:
           by_key={}
           attempts=Counter()
           for attempt in range(2):
-              pending=sorted(keys - {k for k,r in by_key.items() if r.get('kimarite')})
+              pending=sorted(keys - {k for k,r in by_key.items() if r.get('status') in ('result', 'cancelled')})
               if not pending: break
               if attempt: time.sleep(7)
               for v,n in pending:
@@ -82,8 +82,10 @@ jobs:
           summary['actual_entry_verified']=sum(r.get('actual_entry_courses') is not None for r in rows)
           summary['missing_reasons']=dict(Counter(r.get('missing_reason',r.get('error_type','none')) for r in rows))
           (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          summary['cancelled']=sum(r.get('status')=='cancelled' for r in rows)
+          (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
           print({k:v for k,v in summary.items() if k!='rows'})
-          if summary['kimarite_values'] != len(keys):
+          if sum(r.get('status') in ('result', 'cancelled') for r in rows) != len(keys):
               raise SystemExit('Incomplete official result coverage; inspect manifest')
           PY
       - uses: actions/upload-artifact@v4
