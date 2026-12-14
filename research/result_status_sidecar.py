@@ -36,4 +36,8 @@ if __name__ == '__main__':
     source, manifest, output = map(Path, sys.argv[1:])
     if output.resolve() in (source.resolve(), manifest.resolve()):
         raise ValueError('output must be a separate sidecar')
-    output.write_text(json.dumps(supplement(json.loads(source.read_text()), json.loads(manifest.read_text())), ensure_ascii=False, indent=2))
+    payload = json.dumps(supplement(json.loads(source.read_text()), json.loads(manifest.read_text())), ensure_ascii=False, indent=2)
+    # Exclusive creation prevents overwriting existing files, including hard links.
+    with output.open('x', encoding='utf-8') as handle:
+        handle.write(payload)
+
