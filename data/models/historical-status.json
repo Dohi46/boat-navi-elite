@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T17:39:37.890241+00:00",
+  "updatedAt": "2026-12-15T12:59:53.666781+00:00",
   "model": "LightGBM historical venue/lane baseline",
   "source": "historical results only; no reconstructed racer statistics",
   "archivedDays": 365,
@@ -8,10 +8,10 @@
   "state": "evaluated_not_deployed",
   "trainingRaces": 45318,
   "testRaces": 10960,
-  "trainingThrough": "2026-10-01",
-  "testingFrom": "2026-10-02",
-  "top1Accuracy": 0.5557,
-  "lane1BaselineAccuracy": 0.5557,
-  "sixWayLogLoss": 1.34049,
+  "trainingThrough": "2026-10-02",
+  "testingFrom": "2026-10-03",
+  "top1Accuracy": 0.5566,
+  "lane1BaselineAccuracy": 0.5566,
+  "sixWayLogLoss": 1.33836,
   "note": "Venue and lane only. No historical racer features, no v13 equivalence, no live use."
 }
