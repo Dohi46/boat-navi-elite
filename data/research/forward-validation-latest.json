@@ -9,35 +9,35 @@
     "ruleCommit": "251757eae220a28ad9ad31f5fb201652a656d4d7",
     "note": "Prospective evaluation cohort starts 2026-11-18 JST. Rule is frozen by pinned commit; do not retroactively adjust. Classification uses saved pre-cutoff features; daily report is computed after settlement."
   },
-  "filesAnalyzed": 26,
-  "daysWithEligibleRaces": 26,
+  "filesAnalyzed": 27,
+  "daysWithEligibleRaces": 27,
   "quality": {
-    "total": 4012,
-    "eligible": 3814,
+    "total": 4180,
+    "eligible": 3991,
     "held": 79,
     "weatherComplete": 0,
-    "unsettled": 119
+    "unsettled": 110
   },
   "selected": {
-    "races": 2844,
-    "stake": 1422000,
-    "payout": 1188450,
-    "hits": 899,
-    "roiPercent": 83.58
+    "races": 2966,
+    "stake": 1483000,
+    "payout": 1219750,
+    "hits": 928,
+    "roiPercent": 82.25
   },
   "skipped": {
-    "races": 970,
-    "stake": 485000,
-    "payout": 369110,
-    "hits": 362,
-    "roiPercent": 76.11
+    "races": 1025,
+    "stake": 512500,
+    "payout": 398760,
+    "hits": 384,
+    "roiPercent": 77.81
   },
   "baseline": {
-    "races": 3814,
-    "stake": 1907000,
-    "payout": 1557560,
-    "hits": 1261,
-    "roiPercent": 81.68
+    "races": 3991,
+    "stake": 1995500,
+    "payout": 1618510,
+    "hits": 1312,
+    "roiPercent": 81.11
   },
   "daily": [
     {
@@ -819,37 +819,68 @@
       "date": "2026-12-13",
       "quality": {
         "total": 204,
-        "eligible": 195,
+        "eligible": 204,
         "held": 0,
         "weatherComplete": 0,
-        "unsettled": 9
+        "unsettled": 0
       },
       "selected": {
-        "races": 137,
-        "stake": 68500,
-        "payout": 66110,
-        "hits": 50,
-        "roiPercent": 96.51
+        "races": 145,
+        "stake": 72500,
+        "payout": 68660,
+        "hits": 54,
+        "roiPercent": 94.7
       },
       "skipped": {
-        "races": 58,
-        "stake": 29000,
+        "races": 59,
+        "stake": 29500,
         "payout": 21310,
         "hits": 24,
-        "roiPercent": 73.48
+        "roiPercent": 72.24
       },
       "baseline": {
-        "races": 195,
-        "stake": 97500,
-        "payout": 87420,
-        "hits": 74,
-        "roiPercent": 89.66
+        "races": 204,
+        "stake": 102000,
+        "payout": 89970,
+        "hits": 78,
+        "roiPercent": 88.21
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "quality": {
+        "total": 168,
+        "eligible": 168,
+        "held": 0,
+        "weatherComplete": 0,
+        "unsettled": 0
+      },
+      "selected": {
+        "races": 114,
+        "stake": 57000,
+        "payout": 28750,
+        "hits": 25,
+        "roiPercent": 50.44
+      },
+      "skipped": {
+        "races": 54,
+        "stake": 27000,
+        "payout": 29650,
+        "hits": 22,
+        "roiPercent": 109.81
+      },
+      "baseline": {
+        "races": 168,
+        "stake": 84000,
+        "payout": 58400,
+        "hits": 47,
+        "roiPercent": 69.52
       }
     }
   ],
   "readiness": {
     "minimumCalendarDays": 30,
-    "observedCalendarDays": 26,
+    "observedCalendarDays": 27,
     "readyForReview": false
   },
   "note": "Virtual picks, not actual wagers. Future dates only; historical exploratory data excluded. Rules must remain pinned for prospective validity. Do not infer profitability from small samples."
