@@ -88,7 +88,7 @@ class ResultMarkup(HTMLParser):
         ]
 
 
-def parse_race(source):
+def parse_race(source, *, allow_tied_first=False):
     page = ResultMarkup(source)
     results = page.matching(RESULT_HEADER)
     starts = page.matching(("スタート情報",))
@@ -133,10 +133,10 @@ def parse_race(source):
     if len(values) != 1 or values[0] not in KIMARITE:
         return unresolved("unknown_kimarite")
     winners = [boat for boat, (rank, _) in finish.items() if rank == "1"]
-    if len(winners) != 1 or winners[0] not in courses:
+    if not winners or (len(winners) > 1 and not allow_tied_first) or not set(winners) <= courses.keys():
         return unresolved("missing_or_ambiguous_winner")
     return {
-        "status": "result", "kimarite": values[0], "winner_boat": winners[0],
+        "status": "result", "kimarite": values[0], "winner_boat": winners[0] if len(winners) == 1 else None,
         "boats": [
             {"boat": boat, "registration": racer, "course": courses.get(boat),
              "finish": rank}
