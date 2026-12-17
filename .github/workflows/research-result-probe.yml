@@ -58,6 +58,16 @@ jobs:
           PY
       - name: Verify all saved results and replay without changing picks
         run: python -m research.verify_payout_20261202 probe-results
+      - name: Build and replay the research daily snapshot
+        run: |
+          python -m research.v14_daily probe-results v14-daily
+          python -m research.v14_daily probe-results v14-daily
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v14-daily
+          path: v14-daily/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
