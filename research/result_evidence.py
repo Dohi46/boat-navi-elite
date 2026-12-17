@@ -1,40 +1,38 @@
-"""Conservative result evidence; never infer cancellation from missing payout."""
-import re
+"""Retry only unverified official pages, including incomplete HTTP 200s."""
+from http.client import HTTPException
+import time
 
-def classify(plain, kimarite):
-    candidates = [x for x in ('開催中止','レース中止','中止となりました','不成立') if x in plain]
-    return {'status': 'result' if kimarite else 'unresolved',
-            'cancellation_text_candidates': candidates,
-            'missing_reason': None if kimarite else ('cancellation_candidate_unverified' if candidates else 'kimarite_value_not_found')}
+if __package__:
+    from .result_status_sidecar import inspect_page
+else:
+    from result_status_sidecar import inspect_page
+
 
 def pending_keys(expected, confirmed):
-    """Only retry missing keys; callers must validate evidence before confirming."""
     return sorted(set(expected) - set(confirmed))
 
-from html.parser import HTMLParser
 
-class _CancellationHeading(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.parts = None
-        self.confirmed = False
-    def handle_starttag(self, tag, attrs):
-        if tag == 'h3' and 'title12_title' in dict(attrs).get('class', '').split():
-            self.parts = []
-    def handle_data(self, data):
-        if self.parts is not None:
-            self.parts.append(data)
-    def handle_endtag(self, tag):
-        if tag == 'h3' and self.parts is not None:
-            self.confirmed |= ''.join(self.parts).strip() == 'レース中止'
-            self.parts = None
-
-def classify_official_html(raw, plain, kimarite, http):
-    row = classify(plain, kimarite)
-    if http == 200 and not kimarite:
-        parser = _CancellationHeading()
-        parser.feed(raw)
-        if parser.confirmed:
-            row.update(status='cancelled', missing_reason=None,
-                       cancellation_evidence='h3.title12_title:レース中止')
-    return row
+def collect(keys, day, fetch, pause=time.sleep):
+    rows = {}
+    for attempt in (1, 2):
+        pending = pending_keys(keys, [k for k, row in rows.items()
+                                      if row['status'] != 'unresolved'])
+        if not pending:
+            break
+        if attempt > 1:
+            pause(7)
+        for venue, race in pending:
+            row = dict(venue=venue, race=race, attempts=attempt, status='unresolved')
+            try:
+                http, source = fetch(venue, race)
+                row.update(http=http, kimarite_label='決まり手' in source,
+                           start_label='スタート情報' in source)
+                if http == 200:
+                    row.update(inspect_page(source, day, venue, race))
+                else:
+                    row['missing_reason'] = 'http_error'
+            except (OSError, ValueError, HTTPException) as error:
+                row.update(error_type=type(error).__name__, missing_reason='fetch_or_decode_error')
+            row['exhausted'] = attempt == 2 and row['status'] == 'unresolved'
+            rows[venue, race] = row
+    return [rows[key] for key in sorted(rows)]

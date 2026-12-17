@@ -26,68 +26,38 @@ jobs:
           python - <<'PY'
           import json, pathlib, urllib.request, time, sys
           sys.path.insert(0, 'research')
-          from result_evidence import classify_official_html
+          from result_evidence import collect
           doc=json.loads(pathlib.Path('data/auto/2026-12-02.json').read_text())
           assert doc['date']=='2026-12-02'
           keys={(int(r['venue']),int(r['race'])) for r in doc['races']}
           assert all(1<=v<=24 and 1<=n<=12 for v,n in keys)
           out=pathlib.Path('probe-results'); out.mkdir()
-          rows=[]
+          assert len(keys) == len(doc["races"]) == 142
           from collections import Counter
           def fetch_one(v,n):
               url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?rno={n}&jcd={v:02d}&hd=20261202'
-              row={'venue':v,'race':n}
               try:
                   with urllib.request.urlopen(url,timeout=30) as res:
                       raw=res.read()
-                      row['http']=res.status
-                  (out/f'{v:02d}-{n:02d}.html').write_bytes(raw)
-                  s=raw.decode('utf-8',errors='replace')
-                  row['kimarite_label']='決まり手' in s
-                  row['start_label']='スタート情報' in s
-                  import re, html
-                  plain=html.unescape(re.sub(r'<[^>]+>', ' ', s))
-                  plain=re.sub(r'\s+', ' ', plain)
-                  m=re.search(r'決まり手\s*(逃げ|差し|まくり差し|まくり|抜き|恵まれ)(?=\s|$)',plain)
-                  row['kimarite']=m.group(1) if m else None
-                  row.update(classify_official_html(s, plain, row['kimarite'], row['http']))
-                  # Candidate registration numbers only: never infer actual entry from lane order.
-                  row['registration_candidates']=sorted(set(re.findall(r'(?<=\s)[1-6]\s+([1-9][0-9]{3})\s+(?=[AB][12]\s)',plain)))
-                  row['actual_entry_courses']=None
-                  row['entry_missing_reason']='explicit_course_mapping_not_verified'
-                  if not m:
-                      row['cancellation_text_candidates']=[x for x in ('開催中止','レース中止','中止となりました','不成立') if x in plain]
-                      # Keep conservative missing reason from classify().
-              except Exception as e:
-                  row['error']=str(e)
-                  row['error_type']=type(e).__name__
-              time.sleep(1)
-              return row
-          by_key={}
-          attempts=Counter()
-          for attempt in range(2):
-              pending=sorted(keys - {k for k,r in by_key.items() if r.get('status') in ('result', 'cancelled')})
-              if not pending: break
-              if attempt: time.sleep(7)
-              for v,n in pending:
-                  attempts[(v,n)]+=1
-                  row=fetch_one(v,n)
-                  row['attempts']=attempts[(v,n)]
-                  by_key[(v,n)]=row
-          rows=[by_key[k] for k in sorted(by_key)]
+                      (out/f'{v:02d}-{n:02d}.html').write_bytes(raw)
+                      return res.status, raw.decode('utf-8')
+              finally:
+                  time.sleep(1)
+          rows=collect(keys,doc['date'],fetch_one)
+          attempts=Counter({(r['venue'],r['race']):r['attempts'] for r in rows})
           summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'kimarite_values':sum(bool(r.get('kimarite')) for r in rows),'attempted':len(rows),'error_types':dict(__import__('collections').Counter(r['error_type'] for r in rows if 'error_type' in r)),'rows':rows}
           summary['total_requests']=sum(attempts.values())
           summary['retried_races']=sum(n>1 for n in attempts.values())
-          summary['registration_candidate_races']=sum(bool(r.get('registration_candidates')) for r in rows)
-          summary['actual_entry_verified']=sum(r.get('actual_entry_courses') is not None for r in rows)
           summary['missing_reasons']=dict(Counter(r.get('missing_reason',r.get('error_type','none')) for r in rows))
-          (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          summary['statuses']=dict(Counter(r['status'] for r in rows))
           summary['cancelled']=sum(r.get('status')=='cancelled' for r in rows)
           (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
           print({k:v for k,v in summary.items() if k!='rows'})
-          if sum(r.get('status') in ('result', 'cancelled') for r in rows) != len(keys):
+          if any(r['status']=='unresolved' for r in rows):
               raise SystemExit('Incomplete official result coverage; inspect manifest')
           PY
+      - name: Verify all saved results and replay without changing picks
+        run: python -m research.verify_payout_20261202 probe-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:

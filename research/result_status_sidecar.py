@@ -5,14 +5,15 @@ import re
 from urllib.parse import urlsplit, parse_qs
 
 if __package__:
-    from .parse_official_results import ResultMarkup, parse_race
+    from .parse_official_results import ResultMarkup, parse_race, normalize
 else:
-    from parse_official_results import ResultMarkup, parse_race
+    from parse_official_results import ResultMarkup, parse_race, normalize
 
 
 class PayoutPage(ResultMarkup):
     def __init__(self, source):
         self.race_links = []
+        self.labels = set()
         super().__init__(source)
 
     def handle_starttag(self, tag, attrs):
@@ -21,6 +22,11 @@ class PayoutPage(ResultMarkup):
             url = urlsplit(dict(attrs).get('href') or '')
             if url.path == '/owpc/pc/race/racelist':
                 self.race_links.append(parse_qs(url.query, keep_blank_values=True))
+
+    def handle_endtag(self, tag):
+        if tag == 'h3' and self.heading is not None:
+            self.labels.add(normalize(''.join(self.heading)))
+        super().handle_endtag(tag)
 
 
 def expected_orders(boats):
@@ -38,22 +44,32 @@ def expected_orders(boats):
     return {'-'.join(order) for order in orders}
 
 
-def trifecta(page, result):
-    tables = page.matching(('勝式', '組番', '払戻金', '人気'))
+BET_TYPES = {'3連単', '3連複', '2連単', '2連複', '拡連複', '単勝', '複勝'}
+VOID_ROW = [('不成立', '¥100', '')]
+
+
+def payout_groups(tables):
     if len(tables) != 1:
-        return None
-    payouts = {}
-    active = False
+        return {}
+    groups = {}
+    active = None
     for row in tables[0]:
         cells = [cell['text'] for cell in row]
         if len(cells) == 4:
             if cells[0]:
-                active = cells[0] == '3連単'
+                active = cells[0]
             cells = cells[1:]
-        if not active or not any(cells):
+        if not any(cells):
             continue
-        if len(cells) != 3:
-            return None
+        if len(cells) != 3 or not active:
+            return {}
+        groups.setdefault(active, []).append(tuple(cells))
+    return groups
+
+
+def trifecta(bets, result):
+    payouts = {}
+    for cells in bets:
         combination = cells[0].replace(' ', '')
         amount = re.fullmatch(r'¥\s*([1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})', cells[1])
         if not amount or combination in payouts:
@@ -64,25 +80,46 @@ def trifecta(page, result):
     return [dict(combination=k, amount=v) for k, v in sorted(payouts.items())]
 
 
-def official_entry(path, day, venue, race, row):
-    source = path.read_text(encoding='utf-8')
+def inspect_page(source, day, venue, race):
+    """Use the same identity and payout checks on download and replay."""
     page = PayoutPage(source)
     expected = dict(hd=[date.fromisoformat(day).strftime('%Y%m%d')],
                     jcd=[f'{venue:02d}'], rno=[str(race)])
     if not page.race_links or any(link != expected for link in page.race_links):
-        return {}
+        return dict(status='unresolved', missing_reason='race_identity_mismatch')
     result = parse_race(source, allow_tied_first=True)
-    if result['status'] != row.get('status'):
+    tables = page.matching(('勝式', '組番', '払戻金', '人気'))
+    if result['status'] == 'cancelled' and not tables and page.labels == {'レース中止'}:
+        return dict(status='cancelled', label='レース中止',
+                    cancellation_evidence='h3.title12_title:レース中止')
+    groups = payout_groups(tables)
+    if result['status'] != 'result':
+        # 2022-11-06 三国8R: all seven markets explicitly void, no ranked winner.
+        finish = page.matching(('着', '枠', 'ボートレーサー', 'レースタイム'))
+        methods = page.matching(('決まり手',))
+        if (result.get('reason') == 'unknown_kimarite'
+                and not any(c['text'] for r in methods[0] for c in r)
+                and all(r[0]['text'] in ('F', '_') for r in finish[0])
+                and groups.keys() == BET_TYPES and all(v == VOID_ROW for v in groups.values())):
+            return dict(status='race_void', label='レース不成立')
+        return dict(status='unresolved', missing_reason=result.get('reason', 'conflicting_marker'))
+    bets = groups.get('3連単', [])
+    # 2026-11-30 丸亀5R: the exacta paid out despite the void trifecta.
+    if bets == VOID_ROW and not expected_orders(result['boats']):
+        return dict(status='trifecta_void', label='3連単不成立', kimarite=result['kimarite'])
+    payouts = trifecta(bets, result)
+    if not payouts:
+        return dict(status='unresolved', missing_reason='missing_or_invalid_trifecta')
+    return dict(status='result', origin='official', winningCombinations=payouts,
+                kimarite=result['kimarite'])
+
+
+def official_entry(path, day, venue, race, row):
+    verified = inspect_page(path.read_text(encoding='utf-8'), day, venue, race)
+    if verified['status'] != row.get('status'):
         return {}
-    if result['status'] == 'cancelled':
-        if (row.get('cancellation_evidence') == 'h3.title12_title:レース中止'
-                and not page.matching(('勝式', '組番', '払戻金', '人気'))):
-            return dict(status='cancelled', label='レース中止')
-    elif result['status'] == 'result':
-        payouts = trifecta(page, result)
-        if payouts:
-            return dict(status='result', origin='official', winningCombinations=payouts)
-    return {}
+    return {k: verified[k] for k in ('status', 'origin', 'winningCombinations', 'label')
+            if k in verified}
 
 
 def supplement(doc, manifest, html_dir=None):
@@ -114,7 +151,10 @@ def supplement(doc, manifest, html_dir=None):
         elif row.get('http') == 200 and row.get('status') == 'result':
             status = 'payout_missing'
         entry = dict(venue=key[0], race=key[1], status=status)
-        if status in ('payout_missing', 'cancelled') and html_dir is not None:
+        needs_check = status in ('payout_missing', 'cancelled') or (
+            status == 'unresolved' and row.get('http') == 200
+            and row.get('status') in ('trifecta_void', 'race_void'))
+        if needs_check and html_dir is not None:
             if status == 'cancelled':
                 entry['status'] = 'unresolved'
             path = html_dir / f'{key[0]:02d}-{key[1]:02d}.html'

@@ -11,6 +11,9 @@ const raceKey = row => {
 const keyFields = ({venue, race}) => ({venue, race});
 
 function normalizeEvidence(row) {
+  if (((row.status === 'race_void' && row.label === 'レース不成立')
+       || (row.status === 'trifecta_void' && row.label === '3連単不成立'))
+      && row.winningCombinations === undefined) return {status: row.status};
   if (row.status === 'cancelled' && CANCEL_LABELS.has(row.label)
       && row.winningCombinations === undefined) return {status: 'cancelled'};
   if (row.status !== 'result' || row.label !== undefined
@@ -66,8 +69,8 @@ async function reconcile(snapshot, loadEvidence, {maxAttempts = 3} = {}) {
     for (const [key, official] of evidence) {
       if (!official) continue;
       const id = pending.get(key);
-      rows.set(key, official.status === 'cancelled'
-        ? {...id, status: 'cancelled', origin: 'official'}
+      rows.set(key, official.status !== 'result'
+        ? {...id, status: official.status, origin: 'official'}
         : {...id, status: 'result', origin: 'official',
           result: {winningCombinations: official.winningCombinations}});
       pending.delete(key);
@@ -83,6 +86,10 @@ async function reconcile(snapshot, loadEvidence, {maxAttempts = 3} = {}) {
       result: eligibleForStats.length,
       recovered: races.filter(r => r.status === 'result' && r.origin === 'official').length,
       cancelled: races.filter(r => r.status === 'cancelled').length,
+      ...Object.fromEntries(['race_void', 'trifecta_void'].flatMap(status => {
+        const count = races.filter(r => r.status === status).length;
+        return count ? [[status, count]] : [];
+      })),
       unresolved: pending.size
     },
     attempts,

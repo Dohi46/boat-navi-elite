@@ -143,3 +143,18 @@ test('CLI only writes a separate, new report file', () => {
     fs.rmSync(tmp, {recursive: true, force: true});
   }
 });
+
+test('verified void races and void trifectas stay distinct and outside stats', async () => {
+  const date = '2022-11-06';
+  const races = [1, 2, 3].map(race => ({venue: 10, race, result: null}));
+  const rows = [
+    {...races[0], status: 'race_void', label: 'レース不成立'},
+    {...races[1], status: 'trifecta_void', label: '3連単不成立'},
+    {...races[2], status: 'race_void', label: 'レース不成立', winningCombinations: []}
+  ];
+  const report = await reconcile({date, races}, async () => ({date, rows}));
+  assert.deepEqual(report.counts, {result: 0, recovered: 0, cancelled: 0,
+    race_void: 1, trifecta_void: 1, unresolved: 1});
+  assert.deepEqual(report.retry, [{venue: 10, race: 3}]);
+  assert.deepEqual(report.eligibleForStats, []);
+});
