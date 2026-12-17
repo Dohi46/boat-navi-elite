@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {setTimeout: delay} = require('node:timers/promises');
 const source = fs.readFileSync('morning-record.js', 'utf8');
 new vm.Script(source);
 function node(tag='div') {
@@ -17,11 +18,12 @@ async function runCase({date='2026-11-19', savedDate=date, results=null, missing
  const fetch=async url=>{calls.push(url);if(url.startsWith('./data/auto/'))return {ok:!missing,status:missing?404:200,json:async()=>daily};return {ok:false,status:503}};
  const ctx={document,fetch,Intl,Date,Number,String,Map,Array,Error,Math,AbortController,setTimeout,clearTimeout,setInterval:()=>0,STADIUMS:{1:'桐生'}};
  vm.runInNewContext(source,ctx);
- await new Promise(resolve=>setTimeout(resolve,20));
+ // Initial refresh may retry the mocked 503 before releasing the button.
+ for(let i=0;ids.morningRefresh.disabled && i<500;i++)await delay(10);
+ assert.equal(ids.morningRefresh.disabled,false,'Initial refresh timed out');
  assert.equal(ids.morningDate.value.length,10);
  ids.morningDate.value=date;
- ids.morningRefresh.events.click();
- await new Promise(resolve=>setTimeout(resolve,20));
+ await ids.morningRefresh.events.click();
  return {ids,calls};
 }
 (async()=>{
