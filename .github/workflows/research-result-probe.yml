@@ -2,75 +2,80 @@ name: Research result probe
 on:
   push:
     branches: ['research/result-v14-20261203']
-    paths: ['.github/workflows/research-result-probe.yml', 'research/**']
+    paths:
+      - '.github/workflows/research-result-probe.yml'
+      - 'research/**'
+      - 'validation/v14-history/**'
+concurrency:
+  group: v14-research-window
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test research/tests/morning-record-retry.test.cjs
-      - run: python -m unittest discover -s research/tests -p 'test_result_*.py'
+      - run: python -m pip install -r validation/v14-history/requirements.txt
+      - run: python -B -m unittest discover -s validation/v14-history
+      - run: python -B -m unittest discover -s research/tests
+      - run: node --test tests/*.cjs research/tests/*.cjs validation/refund-audit/*.test.cjs
   official-probe:
+    needs: regression
+    if: github.ref == 'refs/heads/research/result-v14-20261203' && github.repository == 'Dohi46/boat-navi-elite'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch one day of official result pages
-        run: |
-          python - <<'PY'
-          import json, pathlib, urllib.request, time, sys
-          sys.path.insert(0, 'research')
-          from result_evidence import collect
-          doc=json.loads(pathlib.Path('data/auto/2026-12-02.json').read_text())
-          assert doc['date']=='2026-12-02'
-          keys={(int(r['venue']),int(r['race'])) for r in doc['races']}
-          assert all(1<=v<=24 and 1<=n<=12 for v,n in keys)
-          out=pathlib.Path('probe-results'); out.mkdir()
-          assert len(keys) == len(doc["races"]) == 142
-          from collections import Counter
-          def fetch_one(v,n):
-              url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?rno={n}&jcd={v:02d}&hd=20261202'
-              try:
-                  with urllib.request.urlopen(url,timeout=30) as res:
-                      raw=res.read()
-                      (out/f'{v:02d}-{n:02d}.html').write_bytes(raw)
-                      return res.status, raw.decode('utf-8')
-              finally:
-                  time.sleep(1)
-          rows=collect(keys,doc['date'],fetch_one)
-          attempts=Counter({(r['venue'],r['race']):r['attempts'] for r in rows})
-          summary={'date':doc['date'],'input':len(doc['races']),'unique':len(keys),'http_ok':sum(r.get('http')==200 for r in rows),'kimarite_label':sum(r.get('kimarite_label',False) for r in rows),'kimarite_values':sum(bool(r.get('kimarite')) for r in rows),'attempted':len(rows),'error_types':dict(__import__('collections').Counter(r['error_type'] for r in rows if 'error_type' in r)),'rows':rows}
-          summary['total_requests']=sum(attempts.values())
-          summary['retried_races']=sum(n>1 for n in attempts.values())
-          summary['missing_reasons']=dict(Counter(r.get('missing_reason',r.get('error_type','none')) for r in rows))
-          summary['statuses']=dict(Counter(r['status'] for r in rows))
-          summary['cancelled']=sum(r.get('status')=='cancelled' for r in rows)
-          (out/'manifest.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
-          print({k:v for k,v in summary.items() if k!='rows'})
-          if any(r['status']=='unresolved' for r in rows):
-              raise SystemExit('Incomplete official result coverage; inspect manifest')
-          PY
-      - name: Verify all saved results and replay without changing picks
-        run: python -m research.verify_payout_20261202 probe-results
-      - name: Build and replay the research daily snapshot
-        run: |
-          python -m research.v14_daily probe-results v14-daily
-          python -m research.v14_daily probe-results v14-daily
-      - uses: actions/upload-artifact@v4
         with:
-          name: v14-daily
-          path: v14-daily/
-          if-no-files-found: error
-          retention-days: 30
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r validation/v14-history/requirements.txt
+      - name: Collect seven complete JST days and retry missing days
+        id: collect
+        run: |
+          python -B validation/v14-history/window.py
+          python -B validation/v14-history/collect.py --check
+          sha256sum data/research/v14-daily/* > "$RUNNER_TEMP/before"
+          python -B validation/v14-history/window.py
+          sha256sum --quiet -c "$RUNNER_TEMP/before"
+      - name: Persist validated days or the pending ledger on the research branch
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.collect.outcome }}
+        run: |
+          set -eu
+          dir=data/research/v14-daily
+          if [ "$OUTCOME" = success ]; then
+            git add -- "$dir"/????-??-??.json "$dir/coverage.csv" "$dir/pending.json" "$dir/window.json"
+          elif python -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1])))' "$dir/pending.json"; then
+            git add -- "$dir/pending.json"
+          else
+            exit 1
+          fi
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Persist v14 official research window"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/research/result-v14-20261203
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: official-result-probe
-          path: probe-results/
-          retention-days: 7
+          name: v14-daily
+          path: data/research/v14-daily/
+          retention-days: 30

@@ -173,7 +173,7 @@ def store(root, doc):
             require(load(path) == doc, 'conflicting snapshot')
 
 
-def ensure(day, root, cache=None, fetch=None, pause=time.sleep):
+def ensure(day, root, cache=None, fetch=None, pause=time.sleep, before_store=None):
     if fetch is None:
         fetch = download
     path = root / f'{day}.json'
@@ -190,6 +190,8 @@ def ensure(day, root, cache=None, fetch=None, pause=time.sleep):
             if attempt < 2:
                 pause(2 ** attempt)
             continue
+        if before_store is not None:
+            before_store(doc)
         store(root, doc)
         return doc
     raise ValueError(f'{day}: unresolved after three attempts: {errors}')
