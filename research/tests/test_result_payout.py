@@ -47,6 +47,14 @@ class PayoutTests(unittest.TestCase):
         self.path.unlink()
         self.assertEqual(self.run_report()[0]['status'], 'payout_missing')
 
+    def test_invalid_payout_records_reason(self):
+        self.path.write_text(HTML.replace('3,220', '0'))
+        row = self.run_report()[0]
+        self.assertEqual(row['status'], 'payout_missing')
+        self.assertEqual(row['missing_reason'], 'missing_or_invalid_trifecta')
+        self.path.write_text(HTML.replace('20261202', '20261201'))
+        self.assertEqual(self.run_report()[0]['missing_reason'], 'race_identity_mismatch')
+
     def test_duplicate_keys(self):
         for rows in [self.doc['races'], self.manifest['rows']]:
             rows.append(rows[0])

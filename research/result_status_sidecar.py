@@ -117,7 +117,7 @@ def inspect_page(source, day, venue, race):
 def official_entry(path, day, venue, race, row):
     verified = inspect_page(path.read_text(encoding='utf-8'), day, venue, race)
     if verified['status'] != row.get('status'):
-        return {}
+        return {'missing_reason': verified.get('missing_reason', 'manifest_status_mismatch')}
     return {k: verified[k] for k in ('status', 'origin', 'winningCombinations', 'label')
             if k in verified}
 
