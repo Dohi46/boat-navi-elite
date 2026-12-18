@@ -147,13 +147,13 @@ def supplement(doc, manifest, html_dir=None):
             status = 'saved_result'
         elif (row.get('http') == 200 and row.get('status') == 'cancelled'
               and row.get('cancellation_evidence') == 'h3.title12_title:レース中止'):
-            status = 'cancelled'
+            status = 'unresolved'
         elif row.get('http') == 200 and row.get('status') == 'result':
             status = 'payout_missing'
         entry = dict(venue=key[0], race=key[1], status=status)
         needs_check = status in ('payout_missing', 'cancelled') or (
             status == 'unresolved' and row.get('http') == 200
-            and row.get('status') in ('trifecta_void', 'race_void'))
+            and row.get('status') in ('cancelled', 'trifecta_void', 'race_void'))
         if needs_check and html_dir is not None:
             if status == 'cancelled':
                 entry['status'] = 'unresolved'

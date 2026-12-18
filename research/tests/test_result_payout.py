@@ -63,6 +63,7 @@ class PayoutTests(unittest.TestCase):
         self.assertEqual(self.run_report()[0]['status'], 'unresolved')
         row.update(http=200, status='cancelled', cancellation_evidence='h3.title12_title:レース中止')
         self.assertEqual(self.run_report()[0]["status"], "unresolved")
+        self.assertEqual(supplement(self.doc, self.manifest)['rows'][0]['status'], 'unresolved')
         self.path.write_text(LINK + '<h3 class="title12_title">レース中止</h3>')
         self.assertEqual(self.run_report()[0]['status'], 'cancelled')
 
