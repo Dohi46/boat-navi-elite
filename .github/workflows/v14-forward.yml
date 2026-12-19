@@ -1,0 +1,81 @@
+name: V14 forward research
+on:
+  push:
+    branches: ['research/result-v14-20261203']
+    paths:
+      - '.github/workflows/v14-forward.yml'
+      - 'validation/v14-forward/**'
+permissions:
+  contents: read
+concurrency:
+  group: v14-forward-research
+  cancel-in-progress: false
+env:
+  OPENBLAS_NUM_THREADS: '1'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regression and prediction isolation tests
+        run: |
+          python -m pip install numpy==2.3.5 -r validation/v14-history/requirements.txt
+          for suite in research/tests validation/v14-history validation/v14-analysis validation/v14-comparison validation/v14-forward; do
+            python -B -m unittest discover -s "$suite"
+          done
+          node --test tests/*.cjs research/tests/*.cjs validation/refund-audit/*.test.cjs
+      - name: Reproduce frozen comparison and descriptive attribution
+        run: |
+          python -B validation/v14-comparison/compare.py reproduced
+          diff -r validation/v14-comparison/snapshot reproduced
+          python -B validation/v14-forward/diagnose.py diagnostics
+          diff -r validation/v14-forward/snapshot diagnostics
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v14-historical-diagnostics
+          path: diagnostics/
+  capture:
+    needs: verify
+    if: github.ref == 'refs/heads/research/result-v14-20261203' && github.repository == 'Dohi46/boat-navi-elite'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 -r validation/v14-history/requirements.txt
+      - name: Lock new tickets before cutoff and settle older snapshots
+        id: collect
+        run: python -B validation/v14-forward/daily.py
+      - name: Save only the research records, including pending reasons
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          dir=data/research/v14-forward/20261220-A
+          if [ ! -d "$dir" ]; then exit 0; fi
+          git add -- "$dir"
+          if git diff --cached --quiet; then exit 0; fi
+          if git diff --cached --name-only --diff-filter=MD | grep -v "^$dir/summary.json$"; then exit 1; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Archive immutable v14 research forecasts and settlements"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/research/result-v14-20261203

@@ -1,0 +1,505 @@
+{
+  "days": 14,
+  "races": 2127,
+  "arms": {
+    "v13": {
+      "metrics": {
+        "races": 2127,
+        "hits": 726,
+        "misses": 1378,
+        "fully_refunded": 23,
+        "hit_pct": 34.1326,
+        "stake": 1063500,
+        "refunds": 19400,
+        "payout": 884380,
+        "return_pct": 84.9817,
+        "net": -159720,
+        "max_miss_streak": 18,
+        "max_streak_loss": 8800,
+        "max_drawdown": 168950,
+        "max_loss_from_start": 159720,
+        "max_race_loss": 500
+      },
+      "interval95": [
+        [
+          31.9438,
+          36.2525
+        ],
+        [
+          78.8836,
+          91.4641
+        ],
+        [
+          14.0,
+          18.0
+        ],
+        [
+          98249.0,
+          230180.75
+        ]
+      ],
+      "delta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "delta95": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "v14": {
+      "metrics": {
+        "races": 2127,
+        "hits": 740,
+        "misses": 1367,
+        "fully_refunded": 20,
+        "hit_pct": 34.7908,
+        "stake": 1063500,
+        "refunds": 18200,
+        "payout": 849100,
+        "return_pct": 81.5515,
+        "net": -196200,
+        "max_miss_streak": 14,
+        "max_streak_loss": 7000,
+        "max_drawdown": 206420,
+        "max_loss_from_start": 198240,
+        "max_race_loss": 500
+      },
+      "interval95": [
+        [
+          32.7193,
+          37.0877
+        ],
+        [
+          74.5314,
+          89.4877
+        ],
+        [
+          10.0,
+          18.0
+        ],
+        [
+          120469.5,
+          277610.25
+        ]
+      ],
+      "delta": [
+        0.6582,
+        -3.4302,
+        -4.0,
+        37470.0
+      ],
+      "delta95": [
+        [
+          -0.758,
+          2.1563
+        ],
+        [
+          -7.6555,
+          0.8866
+        ],
+        [
+          -6.0,
+          0.0
+        ],
+        [
+          -8031.75,
+          80061.25
+        ]
+      ]
+    },
+    "entry": {
+      "metrics": {
+        "races": 2127,
+        "hits": 719,
+        "misses": 1385,
+        "fully_refunded": 23,
+        "hit_pct": 33.8035,
+        "stake": 1063500,
+        "refunds": 19300,
+        "payout": 873240,
+        "return_pct": 83.9248,
+        "net": -170960,
+        "max_miss_streak": 18,
+        "max_streak_loss": 8800,
+        "max_drawdown": 177530,
+        "max_loss_from_start": 170960,
+        "max_race_loss": 500
+      },
+      "interval95": [
+        [
+          31.6349,
+          35.9075
+        ],
+        [
+          78.0181,
+          90.236
+        ],
+        [
+          14.0,
+          18.0
+        ],
+        [
+          110678.0,
+          239953.75
+        ]
+      ],
+      "delta": [
+        -0.3291,
+        -1.0569,
+        0.0,
+        8580.0
+      ],
+      "delta95": [
+        [
+          -0.6442,
+          0.0
+        ],
+        [
+          -2.1269,
+          -0.0244
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          459.75,
+          22060.25
+        ]
+      ]
+    },
+    "method": {
+      "metrics": {
+        "races": 2127,
+        "hits": 633,
+        "misses": 1474,
+        "fully_refunded": 20,
+        "hit_pct": 29.7602,
+        "stake": 1063500,
+        "refunds": 18400,
+        "payout": 831790,
+        "return_pct": 79.9426,
+        "net": -213310,
+        "max_miss_streak": 16,
+        "max_streak_loss": 8000,
+        "max_drawdown": 229920,
+        "max_loss_from_start": 213310,
+        "max_race_loss": 500
+      },
+      "interval95": [
+        [
+          28.0293,
+          31.6184
+        ],
+        [
+          73.0855,
+          87.6558
+        ],
+        [
+          15.0,
+          18.0
+        ],
+        [
+          136706.75,
+          302650.75
+        ]
+      ],
+      "delta": [
+        -4.3724,
+        -5.039,
+        -2.0,
+        60970.0
+      ],
+      "delta95": [
+        [
+          -5.5166,
+          -3.305
+        ],
+        [
+          -11.7267,
+          1.5796
+        ],
+        [
+          -3.0,
+          0.0
+        ],
+        [
+          -12611.0,
+          128930.25
+        ]
+      ]
+    },
+    "racer": {
+      "metrics": {
+        "races": 2127,
+        "hits": 610,
+        "misses": 1493,
+        "fully_refunded": 24,
+        "hit_pct": 28.6789,
+        "stake": 1063500,
+        "refunds": 19500,
+        "payout": 816690,
+        "return_pct": 78.6262,
+        "net": -227310,
+        "max_miss_streak": 24,
+        "max_streak_loss": 12000,
+        "max_drawdown": 244610,
+        "max_loss_from_start": 229570,
+        "max_race_loss": 500
+      },
+      "interval95": [
+        [
+          26.2704,
+          31.0243
+        ],
+        [
+          69.3237,
+          87.4004
+        ],
+        [
+          16.0,
+          24.0
+        ],
+        [
+          144729.25,
+          332831.5
+        ]
+      ],
+      "delta": [
+        -5.4537,
+        -6.3554,
+        6.0,
+        75660.0
+      ],
+      "delta95": [
+        [
+          -6.4929,
+          -4.3922
+        ],
+        [
+          -12.9504,
+          0.2025
+        ],
+        [
+          -1.0,
+          9.0
+        ],
+        [
+          4099.5,
+          134990.5
+        ]
+      ]
+    },
+    "combined": {
+      "metrics": {
+        "races": 2127,
+        "hits": 590,
+        "misses": 1516,
+        "fully_refunded": 21,
+        "hit_pct": 27.7386,
+        "stake": 1063500,
+        "refunds": 19200,
+        "payout": 783390,
+        "return_pct": 75.4669,
+        "net": -260910,
+        "max_miss_streak": 25,
+        "max_streak_loss": 12500,
+        "max_drawdown": 281910,
+        "max_loss_from_start": 263170,
+        "max_race_loss": 500
+      },
+      "interval95": [
+        [
+          25.7983,
+          29.6422
+        ],
+        [
+          67.5051,
+          84.1008
+        ],
+        [
+          14.0,
+          25.0
+        ],
+        [
+          175859.75,
+          359201.75
+        ]
+      ],
+      "delta": [
+        -6.394,
+        -9.5148,
+        7.0,
+        112960.0
+      ],
+      "delta95": [
+        [
+          -7.6275,
+          -5.0798
+        ],
+        [
+          -15.8993,
+          -2.0061
+        ],
+        [
+          -2.0,
+          9.0
+        ],
+        [
+          26099.75,
+          171960.0
+        ]
+      ]
+    }
+  },
+  "columns": [
+    "hit_pct",
+    "return_pct",
+    "max_miss_streak",
+    "max_drawdown"
+  ],
+  "v13_only": {
+    "all": {
+      "races": 106,
+      "payout": 223670,
+      "winning_lane": {
+        "2": 15,
+        "1": 86,
+        "4": 1,
+        "3": 3,
+        "5": 1
+      },
+      "winning_course": {
+        "2": 14,
+        "1": 87,
+        "4": 2,
+        "3": 2,
+        "5": 1
+      },
+      "method": {
+        "まくり": 7,
+        "逃げ": 86,
+        "差し": 9,
+        "まくり差し": 2,
+        "抜き": 2
+      },
+      "miss_position": {
+        "1": 3,
+        "3": 77,
+        "2": 26
+      },
+      "moved": 2,
+      "first_missing": 3,
+      "neutral_method_rank": 6,
+      "neutral_history_rank": 9,
+      "neutral_profile_rank": 36
+    },
+    "high": {
+      "races": 19,
+      "payout": 85210,
+      "winning_lane": {
+        "1": 13,
+        "2": 5,
+        "3": 1
+      },
+      "winning_course": {
+        "1": 13,
+        "2": 5,
+        "3": 1
+      },
+      "method": {
+        "逃げ": 13,
+        "まくり": 2,
+        "まくり差し": 1,
+        "差し": 3
+      },
+      "miss_position": {
+        "3": 14,
+        "2": 5
+      },
+      "moved": 0,
+      "first_missing": 0,
+      "neutral_method_rank": 1,
+      "neutral_history_rank": 1,
+      "neutral_profile_rank": 6
+    }
+  },
+  "v14_only": {
+    "all": {
+      "races": 120,
+      "payout": 188390,
+      "winning_lane": {
+        "1": 100,
+        "3": 6,
+        "2": 9,
+        "4": 5
+      },
+      "winning_course": {
+        "1": 100,
+        "3": 7,
+        "2": 9,
+        "4": 4
+      },
+      "method": {
+        "逃げ": 96,
+        "まくり": 9,
+        "差し": 6,
+        "抜き": 5,
+        "まくり差し": 4
+      },
+      "miss_position": {
+        "3": 65,
+        "2": 45,
+        "1": 10
+      },
+      "moved": 1,
+      "first_missing": 10,
+      "neutral_method_rank": 108,
+      "neutral_history_rank": 104,
+      "neutral_profile_rank": 36
+    },
+    "high": {
+      "races": 9,
+      "payout": 39140,
+      "winning_lane": {
+        "1": 8,
+        "4": 1
+      },
+      "winning_course": {
+        "1": 8,
+        "3": 1
+      },
+      "method": {
+        "逃げ": 8,
+        "抜き": 1
+      },
+      "miss_position": {
+        "3": 6,
+        "1": 1,
+        "2": 2
+      },
+      "moved": 1,
+      "first_missing": 1,
+      "neutral_method_rank": 6,
+      "neutral_history_rank": 4,
+      "neutral_profile_rank": 2
+    }
+  }
+}
