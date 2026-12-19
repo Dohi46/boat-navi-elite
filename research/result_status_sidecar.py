@@ -160,8 +160,10 @@ def supplement(doc, manifest, html_dir=None):
             path = html_dir / f'{key[0]:02d}-{key[1]:02d}.html'
             try:
                 entry.update(official_entry(path, doc['date'], *key, row))
+            except FileNotFoundError:
+                entry['missing_reason'] = 'missing_html'
             except (OSError, ValueError):
-                pass  # Missing or unreadable evidence stays pending.
+                entry['missing_reason'] = 'unreadable_html'
         rows.append(entry)
     return dict(date=doc['date'], rows=rows)
 
