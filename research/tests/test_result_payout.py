@@ -57,6 +57,13 @@ class PayoutTests(unittest.TestCase):
         self.assertEqual(row['missing_reason'], 'unreadable_html')
         self.assertEqual(self.doc, before)
 
+    def test_missing_html_directory_records_reason(self):
+        before = deepcopy(self.doc)
+        row = supplement(self.doc, self.manifest)['rows'][0]
+        self.assertEqual(row['status'], 'payout_missing')
+        self.assertEqual(row['missing_reason'], 'missing_html_directory')
+        self.assertEqual(self.doc, before)
+
     def test_invalid_payout_records_reason(self):
         self.path.write_text(HTML.replace('3,220', '0'))
         row = self.run_report()[0]
