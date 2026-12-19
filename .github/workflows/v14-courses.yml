@@ -1,0 +1,40 @@
+name: V14 observed course analysis
+on:
+  push:
+    branches: ['research/result-v14-20261203']
+    paths:
+      - '.github/workflows/v14-courses.yml'
+      - 'validation/v14-analysis/**'
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate archive and regression tests
+        run: |
+          python -m pip install -r validation/v14-history/requirements.txt
+          python -B validation/v14-history/collect.py --check
+          python -B -m unittest discover -s validation/v14-history
+          python -B -m unittest discover -s research/tests
+          node --test tests/*.cjs research/tests/*.cjs validation/refund-audit/*.test.cjs
+      - name: Verify the 31-day observed study
+        run: |
+          python -B -m unittest discover -s validation/v14-analysis
+          python -B validation/v14-analysis/courses.py --end 2026-12-18 --days 31 --out study
+          diff -r validation/v14-analysis/snapshot study
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v14-observed-31-days
+          path: study/

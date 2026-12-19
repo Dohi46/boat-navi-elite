@@ -1,0 +1,34 @@
+{
+  "start": "2026-11-18",
+  "end": "2026-12-18",
+  "days": 31,
+  "totals": {
+    "input": 4824,
+    "withdrawn": 73,
+    "included": 4708,
+    "trifecta_void_included": 2,
+    "withdrawn_in_included": 72,
+    "starts": 28176,
+    "lane_differs": 2480,
+    "missing_course": 2,
+    "cancelled": 114
+  },
+  "samples": {
+    "courses": {
+      "groups": 6,
+      "below_30": 0
+    },
+    "venues": {
+      "groups": 144,
+      "below_30": 0
+    },
+    "racers": {
+      "groups": 8723,
+      "below_30": 8723
+    },
+    "racers_by_venue": {
+      "groups": 17864,
+      "below_30": 17864
+    }
+  }
+}
