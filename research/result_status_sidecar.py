@@ -154,6 +154,8 @@ def supplement(doc, manifest, html_dir=None):
         needs_check = status in ('payout_missing', 'cancelled') or (
             status == 'unresolved' and row.get('http') == 200
             and row.get('status') in ('cancelled', 'trifecta_void', 'race_void'))
+        if needs_check and html_dir is None:
+            entry['missing_reason'] = 'missing_html_directory'
         if needs_check and html_dir is not None:
             if status == 'cancelled':
                 entry['status'] = 'unresolved'
