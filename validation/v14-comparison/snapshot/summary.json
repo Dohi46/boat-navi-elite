@@ -1,0 +1,103 @@
+{
+  "train": 2224,
+  "validation_days": 14,
+  "validation": 2127,
+  "models": {
+    "v13": {
+      "races": 2127,
+      "hits": 726,
+      "misses": 1378,
+      "fully_refunded": 23,
+      "hit_pct": 34.1326,
+      "stake": 1063500,
+      "refunds": 19400,
+      "payout": 884380,
+      "return_pct": 84.9817,
+      "net": -159720,
+      "max_miss_streak": 18,
+      "max_streak_loss": 8800,
+      "max_drawdown": 168950,
+      "max_loss_from_start": 159720,
+      "max_race_loss": 500
+    },
+    "v14": {
+      "races": 2127,
+      "hits": 740,
+      "misses": 1367,
+      "fully_refunded": 20,
+      "hit_pct": 34.7908,
+      "stake": 1063500,
+      "refunds": 18200,
+      "payout": 849100,
+      "return_pct": 81.5515,
+      "net": -196200,
+      "max_miss_streak": 14,
+      "max_streak_loss": 7000,
+      "max_drawdown": 206420,
+      "max_loss_from_start": 198240,
+      "max_race_loss": 500
+    }
+  },
+  "both_exposed": {
+    "v13": {
+      "races": 2103,
+      "hits": 726,
+      "misses": 1377,
+      "fully_refunded": 0,
+      "hit_pct": 34.5221,
+      "stake": 1051500,
+      "refunds": 7500,
+      "payout": 884380,
+      "return_pct": 84.8198,
+      "net": -159620,
+      "max_miss_streak": 18,
+      "max_streak_loss": 8800,
+      "max_drawdown": 168850,
+      "max_loss_from_start": 159620,
+      "max_race_loss": 500
+    },
+    "v14": {
+      "races": 2103,
+      "hits": 739,
+      "misses": 1364,
+      "fully_refunded": 0,
+      "hit_pct": 35.1403,
+      "stake": 1051500,
+      "refunds": 6700,
+      "payout": 848350,
+      "return_pct": 81.3172,
+      "net": -196450,
+      "max_miss_streak": 14,
+      "max_streak_loss": 7000,
+      "max_drawdown": 206670,
+      "max_loss_from_start": 198490,
+      "max_race_loss": 500
+    }
+  },
+  "delta": {
+    "n": 2127,
+    "hits": 14,
+    "net": -36480
+  },
+  "hit_delta_95pp": [
+    -0.7467,
+    2.1296
+  ],
+  "return_delta_95pp": [
+    -7.7123,
+    0.9325
+  ],
+  "identical_tickets": 386,
+  "shared_wins": 620,
+  "mean_overlap": 3.7428,
+  "v13_only": {
+    "n": 106,
+    "total": 223670,
+    "max": 9150
+  },
+  "v14_only": {
+    "n": 120,
+    "total": 188390,
+    "max": 7830
+  }
+}
