@@ -61,7 +61,7 @@ def payout_groups(tables):
             cells = cells[1:]
         if not any(cells):
             continue
-        if len(cells) != 3 or not active:
+        if len(cells) != 3 or active not in BET_TYPES:
             return {}
         groups.setdefault(active, []).append(tuple(cells))
     return groups
