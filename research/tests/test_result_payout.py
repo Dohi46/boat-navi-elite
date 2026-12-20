@@ -88,6 +88,14 @@ class PayoutTests(unittest.TestCase):
         self.assertEqual(row['missing_reason'], 'missing_or_invalid_trifecta')
         self.assertEqual(self.doc, before)
 
+    def test_empty_labeled_payout_row_is_not_silently_ignored(self):
+        before = deepcopy(self.doc)
+        self.path.write_text(LINK + race_html() + table(HEADER, [PAY, ['3連複', '', '', '']]))
+        row = self.run_report()[0]
+        self.assertEqual(row['status'], 'payout_missing')
+        self.assertEqual(row['missing_reason'], 'missing_or_invalid_trifecta')
+        self.assertEqual(self.doc, before)
+
     def test_duplicate_keys(self):
         for rows in [self.doc['races'], self.manifest['rows']]:
             rows.append(rows[0])
