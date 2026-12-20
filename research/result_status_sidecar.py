@@ -74,7 +74,10 @@ def trifecta(bets, result):
         amount = re.fullmatch(r'¥\s*([1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})', cells[1])
         if not amount or combination in payouts:
             return None
-        payouts[combination] = int(amount[1].replace(',', ''))
+        value = int(amount[1].replace(',', ''))
+        if value % 10:
+            return None
+        payouts[combination] = value
     if not payouts or payouts.keys() != expected_orders(result['boats']):
         return None
     return [dict(combination=k, amount=v) for k, v in sorted(payouts.items())]
