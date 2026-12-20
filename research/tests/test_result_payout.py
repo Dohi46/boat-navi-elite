@@ -80,6 +80,14 @@ class PayoutTests(unittest.TestCase):
         self.assertEqual(row['missing_reason'], 'missing_or_invalid_trifecta')
         self.assertEqual(self.doc, before)
 
+    def test_unknown_payout_market_rejects_corrupt_table(self):
+        before = deepcopy(self.doc)
+        self.path.write_text(HTML.replace('3連複', 'unknown'))
+        row = self.run_report()[0]
+        self.assertEqual(row['status'], 'payout_missing')
+        self.assertEqual(row['missing_reason'], 'missing_or_invalid_trifecta')
+        self.assertEqual(self.doc, before)
+
     def test_duplicate_keys(self):
         for rows in [self.doc['races'], self.manifest['rows']]:
             rows.append(rows[0])
