@@ -60,6 +60,8 @@ def payout_groups(tables):
                 active = cells[0]
             cells = cells[1:]
         if not any(cells):
+            if len(row) == 4 and row[0]['text']:
+                return {}
             continue
         if len(cells) != 3 or active not in BET_TYPES:
             return {}
