@@ -30,10 +30,13 @@ def write(path, payload, replace=False):
 
 
 def download(url):
-    with urllib.request.urlopen(url,timeout=35) as res:
-        data = res.read(4_000_001)
-        check(res.status==200 and len(data)<=4_000_000,'invalid response')
-        return data
+    try:
+        with urllib.request.urlopen(url,timeout=35) as res:
+            data = res.read(4_000_001)
+            check(res.status==200 and len(data)<=4_000_000,'invalid response')
+            return data
+    except (OSError, HTTPException, ValueError) as exc:
+        raise OSError(f'Forecast download failed: {url}: {exc}') from exc
 
 
 def lock_inputs(day, now, doc, lineups, model):
