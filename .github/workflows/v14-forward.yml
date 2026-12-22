@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 115
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,7 +62,16 @@ jobs:
       - run: python -m pip install numpy==2.3.5 -r validation/v14-history/requirements.txt
       - name: Lock new tickets before cutoff and settle older snapshots
         id: collect
-        run: python -B validation/v14-forward/daily.py
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git diff --quiet "$BEFORE" HEAD -- validation/v14-forward/request.json; then
+            echo "Verification only. No new request."
+            exit 0
+          else
+            test "$?" = 1
+          fi
+          python -B validation/v14-forward/daily.py
       - name: Save only the research records, including pending reasons
         if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
         env:

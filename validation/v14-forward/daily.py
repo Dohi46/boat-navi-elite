@@ -7,6 +7,10 @@ import re
 import subprocess
 import sys
 import urllib.request
+from urllib.error import HTTPError
+import os
+import tempfile
+import time
 from http.client import HTTPException
 
 from model import ARMS, COLUMNS, HERE, START, VERSION, Models, check, old, program, training
@@ -24,9 +28,36 @@ JST = old.JST
 
 def write(path, payload, replace=False):
     path.parent.mkdir(parents=True,exist_ok=True)
-    with path.open('w' if replace else 'x',encoding='utf-8') as f:
-        json.dump(payload,f,ensure_ascii=False,separators=(',',':'),allow_nan=False)
-        f.write('\n')
+    data=json.dumps(payload,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n'
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        staged=Path(tmp)/'complete'
+        staged.write_text(data,encoding='utf-8')
+        if replace:
+            os.replace(staged,path)
+        else:
+            os.link(staged,path)
+
+
+class AwaitingPublication(OSError):
+    pass
+
+
+def morning(day, slot):
+    url=f'https://dohi46.github.io/boat-navi-elite/data/auto/{day}.json'
+    # Allow the delayed public producer to catch up, only on the second trigger.
+    attempts=19 if slot=='retry' else 1
+    for attempt in range(attempts):
+        check(datetime.now(JST).date()==day,'expired request')
+        try:
+            return download(url)
+        except OSError as exc:
+            cause=exc.__cause__
+            if not isinstance(cause,HTTPError) or cause.code!=404:
+                raise
+            if attempt+1==attempts:
+                raise AwaitingPublication(str(exc)) from exc
+            print('Waiting for morning publication',day,attempt+1,flush=True)
+            time.sleep(300)
 
 
 def download(url):
@@ -71,16 +102,21 @@ def lock_inputs(day, now, doc, lineups, model):
     return dict(version=VERSION,day=str(day),locked_at=now.isoformat(),races=eligible,excluded=excluded)
 
 
-def forecast(day):
+def forecast(day, slot):
     path=FORECASTS/f'{day}.json'
     if path.exists():
         return
-    raw=download(f'https://dohi46.github.io/boat-navi-elite/data/auto/{day}.json')
+    raw=morning(day,slot)
     b=download(day.strftime('https://www1.mbrace.or.jp/od2/B/%Y%m/b%y%m%d.lzh'))
     lineups=program(day,b)
     model=Models(*training())
     payload=lock_inputs(day,datetime.now(JST),json.loads(raw),lineups,model)
     payload.update(baseline_sha256=hashlib.sha256(raw).hexdigest(),program_sha256=hashlib.sha256(b).hexdigest())
+    finished=datetime.now(JST)
+    check(finished.date()==day and all(
+        finished+timedelta(minutes=10)<datetime.fromisoformat(r['cutoff']).replace(tzinfo=JST)
+        for r in payload['races']), 'cutoff changed during computation')
+    payload['locked_at']=finished.isoformat()
     write(path,payload)
 
 
@@ -143,13 +179,28 @@ def decision(rows):
     return report
 
 
-def run(today):
+def settled_rows():
+    rows=[]
+    for path in sorted(RESULTS.glob('*.json')):
+        doc=json.loads(path.read_bytes())
+        check(doc['day']==path.stem and doc['version']==VERSION,'wrong settlement')
+        check(all(r['day']==path.stem for r in doc['races']),'wrong race day')
+        rows.extend(old.keyed(doc['races']).values())
+    return rows
+
+
+def run(today, slot='early'):
     if today<START:
         print('Waiting for first prospective day',START)
         return
     errors={}
+    waiting=False
     try:
-        forecast(today)
+        forecast(today,slot)
+    except AwaitingPublication as e:
+        errors[str(today)]=str(e)
+        waiting=slot=='early'
+        print('::warning::Morning publication unavailable:',e)
     except (OSError,HTTPException,ValueError,KeyError,TypeError) as e:
         errors[str(today)]=str(e)
     for path in sorted(FORECASTS.glob('*.json')):
@@ -167,16 +218,25 @@ def run(today):
             write(dest,result)
         except (OSError,HTTPException,ValueError,KeyError,TypeError) as e:
             errors[str(day)]=str(e)
-    rows=[r for p in sorted(RESULTS.glob('*.json')) for r in json.loads(p.read_bytes())['races']]
+    rows=settled_rows()
     report=decision(rows)
     report['pending']=errors
     if errors:
         report['decision']='pending'
     write(OUT/'summary.json',report,replace=True)
     print('Settled',len(rows),'decision',report['decision'])
-    if errors:
+    if errors and not (waiting and len(errors)==1):
         raise SystemExit(str(errors))
 
 
+def dispatch(request, now):
+    today=now.astimezone(JST).date()
+    if request['day']!=str(today):
+        print('Ignoring stale or future request',request['day'])
+        return
+    check(request['slot'] in ('early','retry'),'invalid slot')
+    run(today,request['slot'])
+
+
 if __name__=='__main__':
-    run(datetime.now(JST).date())
+    dispatch(json.loads((HERE/'request.json').read_bytes()),datetime.now(JST))

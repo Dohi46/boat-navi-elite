@@ -125,3 +125,71 @@ class ForwardTests(unittest.TestCase):
             self.assertIn(r['method'],old.METHODS)
             for arm in ('v13','v14'):
                 self.assertEqual(int(r[arm+'_rank'])<=5,arm==r['only'])
+
+    def test_request_day_guard(self):
+        with patch.object(daily,'run') as run:
+            for offset in (-1,1):
+                daily.dispatch(dict(day=str(START+timedelta(days=offset)),slot='retry'),self.now)
+            run.assert_not_called()
+            daily.dispatch(dict(day=str(START),slot='early'),self.now)
+            run.assert_called_once_with(START,'early')
+
+    def test_delayed_publication(self):
+        from urllib.error import HTTPError
+        missing=HTTPError('morning',404,'Not Found',{},None)
+        with patch.object(daily,'datetime',wraps=datetime) as clock, \
+                patch.object(daily.urllib.request,'urlopen') as fetch, \
+                patch.object(daily.time,'sleep') as sleep:
+            clock.now.return_value=self.now
+            fetch.side_effect=missing
+            with self.assertRaises(daily.AwaitingPublication):
+                daily.morning(START,'early')
+            sleep.assert_not_called()
+            with self.assertRaises(daily.AwaitingPublication):
+                daily.morning(START,'retry')
+            self.assertEqual(sleep.call_count,18)
+            from unittest.mock import MagicMock
+            response=MagicMock()
+            response.__enter__.return_value.status=200
+            response.__enter__.return_value.read.return_value=b'published'
+            fetch.side_effect=[missing]*11+[response]
+            self.assertEqual(daily.morning(START,'retry'),b'published')
+            fetch.side_effect=HTTPError('morning',403,'Forbidden',{},None)
+            with self.assertRaises(OSError) as err:
+                daily.morning(START,'early')
+            self.assertNotIsInstance(err.exception,daily.AwaitingPublication)
+
+    def test_pending_does_not_hide_real_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with patch.multiple(daily,OUT=root,FORECASTS=root/'forecasts',RESULTS=root/'settled'), \
+                    patch.object(daily,'forecast',side_effect=daily.AwaitingPublication('404')):
+                daily.run(START,'early')
+                self.assertEqual(json.loads((root/'summary.json').read_bytes())['pending'],{str(START):'404'})
+                with self.assertRaises(SystemExit):
+                    daily.run(START,'retry')
+                daily.write(daily.FORECASTS/f'{START}.json',self.create(self.row))
+                with patch.object(daily,'committed',side_effect=ValueError('invalid stamp')):
+                    with self.assertRaises(SystemExit):
+                        daily.run(START+timedelta(days=1),'early')
+
+    def test_duplicate_settlement_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(daily,'RESULTS',Path(tmp)):
+            r=dict(day=str(START),venue=1,race=1)
+            daily.write(Path(tmp)/f'{START}.json',dict(version=daily.VERSION,day=str(START),races=[r,r]))
+            with self.assertRaisesRegex(ValueError,'duplicate'):
+                daily.settled_rows()
+
+    def test_no_lock_if_cutoff_passes_during_calculation(self):
+        doc=dict(date=str(START),engine='v13-reference-no-odds',races=[self.row])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(daily,'FORECASTS',Path(tmp)), \
+                patch.object(daily,'morning',return_value=json.dumps(doc).encode()), \
+                patch.object(daily,'download',return_value=b'B'), \
+                patch.object(daily,'program',return_value=self.lineups), \
+                patch.object(daily,'training',return_value=()), \
+                patch.object(daily,'Models',return_value=self.model), \
+                patch.object(daily,'datetime',wraps=datetime) as clock:
+            clock.now.side_effect=[self.now,self.now+timedelta(hours=3)]
+            with self.assertRaisesRegex(ValueError,'cutoff'):
+                daily.forecast(START,'retry')
+            self.assertFalse(list(Path(tmp).iterdir()))
