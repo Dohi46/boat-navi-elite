@@ -1,0 +1,64 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V14 ｜ 前向き検証</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#142e42;font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:26px 18px}header{background:#102e43;color:white;border-radius:18px;padding:26px 30px}
+small{letter-spacing:1px;color:#85e4d2}h1{font-size:26px;margin:8px 0 18px}h2{font-size:17px;margin:0}
+.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}b{font-size:25px}progress{width:100%;height:10px;accent-color:#32d3b1}
+section{margin-top:16px;background:white;border:1px solid #dae4ea;border-radius:16px;padding:20px}
+.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;margin-top:12px}td,th{padding:11px;text-align:right;border-bottom:1px solid #edf1f4}
+th,p,footer{color:#536b7b;font-size:13px;font-weight:400}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:white}
+button,select{border:1px solid #d6e1e7;background:white;border-radius:8px;padding:8px 14px;color:inherit;cursor:pointer}
+button.active{color:white;background:#11695f}td.bad,.bad{color:#ae441d}td.good{color:#007767}
+.bar{display:inline-block;width:90px;height:7px;background:#edf3f4;border-radius:6px;margin-right:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#218b83}#health{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+#health div{background:#f4f7f9;padding:12px;border-radius:10px}#health b{display:block;font-size:22px}
+#errors{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:16px 0}tr:last-child td{border:0}
+@media(max-width:640px){#health{grid-template-columns:1fr 1fr}section,header{padding:14px}main{padding:10px}h1{font-size:21px}.grid{gap:12px}}
+</style>
+<main>
+<header><div class="flex"><small>V14　/　RESEARCH ONLY</small><span id="stamp"></span></div>
+<h1>前向き検証　成績モニター</h1><div class="grid" id="progress"></div></header>
+<section><div class="flex"><h2>6方式の比較</h2><div><button id="total">累積</button> <button id="daily">日別</button> <select id="date" aria-label="評価日"></select></div></div>
+<p id="sample"></p><div id="warning" class="bad"></div>
+<div class="scroll"><table><thead><tr><th>方式</th><th>的中率</th><th>回収率</th><th id="net">累積収支</th><th>最大連敗</th><th>最大ドローダウン</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p>精算済みレースのみ。収支は返還を含み、全額返還は連敗に数えません。累積の連敗・ドローダウンは日をまたいで計算します。</p></section>
+<section><div class="flex"><h2>データの状態</h2><span id="version"></span></div><div id="health"></div><p id="errors" class="bad"></p>
+<div class="scroll"><table><thead><tr><th>対象日</th><th>固定</th><th>評価</th><th>状態</th></tr></thead><tbody id="log"></tbody></table></div></section>
+<footer>研究専用・保存時点の集計です。30評価日と3,000Rの両方が最低条件です。達成時も自動採用しません。</footer>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id), num=n=>n.toLocaleString('ja-JP'), yen=n=>num(n)+'円';
+const names={v13:'v13 基準',v14:'v14',entry:'実進入',method:'決まり手',racer:'選手',combined:'複合'};
+el('stamp').textContent=data.asof;el('version').textContent=data.version;
+el('progress').innerHTML=[['評価日',data.days,30,'日'],['評価レース',data.count,3000,'R']].map(([label,n,max,u])=>
+  `<div>${label}<br><b>${num(n)}</b> / ${num(max)}${u}<progress aria-label="${label}" value="${n}" max="${max}"></progress></div>`).join('');
+const pending=Object.entries(data.pending);
+el('health').innerHTML=[['欠損・未完了日',data.gaps],['取得・処理保留',pending.length],['重複行',data.duplicates],['精算待ち R',data.waiting]].map(([k,v],i)=>
+  `<div>${k}<b class="${v&&i<3?'bad':''}">${v}</b></div>`).join('');
+el('errors').textContent=pending.map(([k,v])=>k+'　'+v).join('\n');
+el('warning').textContent=data.issues.join(' / ');
+for(const r of [...data.history].reverse()){
+  if(r.count)el('date').add(new Option(r.day,r.day));
+  const tr=el('log').insertRow();
+  for(const value of [r.day,r.locked||'—',r.count||'—',r.status])tr.insertCell().textContent=value;
+  if(!r.count&&r.status!=='精算待ち')tr.className='bad';
+}
+let mode='total';
+function draw(){
+  const r=data.history.find(r=>r.day===el('date').value);
+  for(const k of ['total','daily'])el(k).classList.toggle('active',mode===k);
+  el('net').textContent=mode==='total'?'累積収支':'当日収支';
+  if(!r){el('sample').textContent='評価可能なデータがありません';return}
+  const scores=r[mode];
+  el('sample').textContent=(mode==='total'?'開始日 〜 ':'')+r.day+'　/　'+num(scores.v13.races)+' R';
+  el('scores').innerHTML=Object.entries(names).map(([key,label])=>{
+    const s=scores[key];
+    return `<tr><td>${label}</td><td>${s.hit_pct.toFixed(2)}%</td><td><span class="bar"><i style="width:${100*s.return_pct/Math.max(100,...Object.values(scores).map(x=>x.return_pct))}%"></i></span>${s.return_pct.toFixed(2)}%</td><td class="${s.net<0?'bad':'good'}">${yen(s.net)}</td><td>${s.max_miss_streak}</td><td>${yen(s.max_drawdown)}</td></tr>`
+  }).join('');
+}
+for(const k of ['total','daily'])el(k).onclick=()=>{mode=k;draw()};
+el('date').onchange=draw;draw();
+</script></html>

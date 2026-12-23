@@ -88,3 +88,12 @@ jobs:
           git commit -m "Archive immutable v14 research forecasts and settlements"
           gh auth setup-git
           git push origin HEAD:refs/heads/research/result-v14-20261203
+      - name: Build read-only performance dashboard
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        run: python -B validation/v14-forward/dashboard.py "$RUNNER_TEMP/v14-dashboard.html"
+      - uses: actions/upload-artifact@v4
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        with:
+          name: v14-forward-dashboard
+          path: ${{ runner.temp }}/v14-dashboard.html
+          if-no-files-found: error
