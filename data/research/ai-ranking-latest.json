@@ -2,65 +2,65 @@
   "schema": "experimental-ai-ranking-v1",
   "comparisonNote": "allEligibleBaseline uses all valid pre-cutoff settled races; baseline and candidate strategies share a narrower six-racer-feature eligible cohort. Do not directly compare candidate ROI to allEligibleBaseline ROI.",
   "allEligibleBaseline": {
-    "races": 5538,
-    "stake": 2769000,
-    "payout": 2233360,
-    "hits": 1839,
-    "roiPercent": 80.66
+    "races": 5668,
+    "stake": 2834000,
+    "payout": 2278110,
+    "hits": 1884,
+    "roiPercent": 80.38
   },
   "disclaimer": "Selected and skipped are complementary groups within the same feature-complete eligible cohort. Selection was defined on these same historical data, so comparisons are descriptive, not out-of-sample evidence. Hypothetical v13 picks, no actual betting. Favorite means races with at least one 1-first pick, not a separate trained AI. All groups use the same v13 picks. Strategy rules have not been independently validated.",
   "quality": {
-    "total": 5655,
-    "eligible": 5317,
+    "total": 5785,
+    "eligible": 5447,
     "held": 227,
     "weatherComplete": 0,
     "unsettled": 111
   },
   "strategies": {
     "baseline": {
-      "races": 5317,
-      "stake": 2658500,
-      "payout": 2132140,
-      "hits": 1757,
-      "roiPercent": 80.2
+      "races": 5447,
+      "stake": 2723500,
+      "payout": 2176890,
+      "hits": 1802,
+      "roiPercent": 79.93
     },
     "favorite": {
-      "races": 5241,
-      "stake": 2620500,
-      "payout": 2096900,
-      "hits": 1740,
-      "roiPercent": 80.02
+      "races": 5371,
+      "stake": 2685500,
+      "payout": 2141650,
+      "hits": 1785,
+      "roiPercent": 79.75
     },
     "medium": {
-      "races": 3016,
-      "stake": 1508000,
-      "payout": 1175590,
-      "hits": 1013,
-      "roiPercent": 77.96
+      "races": 3076,
+      "stake": 1538000,
+      "payout": 1205320,
+      "hits": 1042,
+      "roiPercent": 78.37
     },
     "long": {
-      "races": 901,
-      "stake": 450500,
-      "payout": 420420,
-      "hits": 227,
-      "roiPercent": 93.32
+      "races": 926,
+      "stake": 463000,
+      "payout": 422440,
+      "hits": 229,
+      "roiPercent": 91.24
     },
     "selected": {
-      "races": 3917,
-      "stake": 1958500,
-      "payout": 1596010,
-      "hits": 1240,
-      "roiPercent": 81.49
+      "races": 4002,
+      "stake": 2001000,
+      "payout": 1627760,
+      "hits": 1271,
+      "roiPercent": 81.35
     },
     "skipped": {
-      "races": 1400,
-      "stake": 700000,
-      "payout": 536130,
-      "hits": 517,
-      "roiPercent": 76.59
+      "races": 1445,
+      "stake": 722500,
+      "payout": 549130,
+      "hits": 531,
+      "roiPercent": 76
     }
   },
-  "filesAnalyzed": 38,
+  "filesAnalyzed": 39,
   "daily": [
     {
       "date": "2026-11-15",
@@ -2379,201 +2379,262 @@
           "roiPercent": 54.43
         }
       }
+    },
+    {
+      "date": "2026-12-24",
+      "quality": {
+        "total": 130,
+        "eligible": 130,
+        "held": 0,
+        "weatherComplete": 0,
+        "unsettled": 0
+      },
+      "allEligibleBaseline": {
+        "races": 130,
+        "stake": 65000,
+        "payout": 44750,
+        "hits": 45,
+        "roiPercent": 68.85
+      },
+      "strategies": {
+        "baseline": {
+          "races": 130,
+          "stake": 65000,
+          "payout": 44750,
+          "hits": 45,
+          "roiPercent": 68.85
+        },
+        "favorite": {
+          "races": 130,
+          "stake": 65000,
+          "payout": 44750,
+          "hits": 45,
+          "roiPercent": 68.85
+        },
+        "medium": {
+          "races": 60,
+          "stake": 30000,
+          "payout": 29730,
+          "hits": 29,
+          "roiPercent": 99.1
+        },
+        "long": {
+          "races": 25,
+          "stake": 12500,
+          "payout": 2020,
+          "hits": 2,
+          "roiPercent": 16.16
+        },
+        "selected": {
+          "races": 85,
+          "stake": 42500,
+          "payout": 31750,
+          "hits": 31,
+          "roiPercent": 74.71
+        },
+        "skipped": {
+          "races": 45,
+          "stake": 22500,
+          "payout": 13000,
+          "hits": 14,
+          "roiPercent": 57.78
+        }
+      }
     }
   ],
   "rolling": {
     "7d": {
-      "periodStart": "2026-12-17",
-      "periodEnd": "2026-12-23",
+      "periodStart": "2026-12-18",
+      "periodEnd": "2026-12-24",
       "calendarDays": 7,
       "filesAnalyzed": 7,
       "missingDays": 0,
       "quality": {
-        "total": 921,
-        "eligible": 920,
+        "total": 931,
+        "eligible": 930,
         "held": 0,
         "weatherComplete": 0,
         "unsettled": 1
       },
       "allEligibleBaseline": {
-        "races": 920,
-        "stake": 460000,
-        "payout": 363710,
+        "races": 930,
+        "stake": 465000,
+        "payout": 356400,
         "hits": 326,
-        "roiPercent": 79.07
+        "roiPercent": 76.65
       },
       "strategies": {
         "baseline": {
-          "races": 920,
-          "stake": 460000,
-          "payout": 363710,
+          "races": 930,
+          "stake": 465000,
+          "payout": 356400,
           "hits": 326,
-          "roiPercent": 79.07
+          "roiPercent": 76.65
         },
         "favorite": {
-          "races": 909,
-          "stake": 454500,
-          "payout": 354470,
+          "races": 920,
+          "stake": 460000,
+          "payout": 347160,
           "hits": 322,
-          "roiPercent": 77.99
+          "roiPercent": 75.47
         },
         "medium": {
-          "races": 503,
-          "stake": 251500,
-          "payout": 208120,
-          "hits": 194,
-          "roiPercent": 82.75
+          "races": 485,
+          "stake": 242500,
+          "payout": 209350,
+          "hits": 195,
+          "roiPercent": 86.33
         },
         "long": {
-          "races": 158,
-          "stake": 79000,
-          "payout": 55490,
-          "hits": 32,
-          "roiPercent": 70.24
+          "races": 167,
+          "stake": 83500,
+          "payout": 50490,
+          "hits": 29,
+          "roiPercent": 60.47
         },
         "selected": {
-          "races": 661,
-          "stake": 330500,
-          "payout": 263610,
-          "hits": 226,
-          "roiPercent": 79.76
+          "races": 652,
+          "stake": 326000,
+          "payout": 259840,
+          "hits": 224,
+          "roiPercent": 79.71
         },
         "skipped": {
-          "races": 259,
-          "stake": 129500,
-          "payout": 100100,
-          "hits": 100,
-          "roiPercent": 77.3
+          "races": 278,
+          "stake": 139000,
+          "payout": 96560,
+          "hits": 102,
+          "roiPercent": 69.47
         }
       }
     },
     "30d": {
-      "periodStart": "2026-11-24",
-      "periodEnd": "2026-12-23",
+      "periodStart": "2026-11-25",
+      "periodEnd": "2026-12-24",
       "calendarDays": 30,
       "filesAnalyzed": 29,
       "missingDays": 1,
       "quality": {
-        "total": 4369,
-        "eligible": 4274,
-        "held": 25,
+        "total": 4319,
+        "eligible": 4242,
+        "held": 20,
         "weatherComplete": 0,
-        "unsettled": 70
+        "unsettled": 57
       },
       "allEligibleBaseline": {
-        "races": 4299,
-        "stake": 2149500,
-        "payout": 1724450,
-        "hits": 1436,
-        "roiPercent": 80.23
+        "races": 4262,
+        "stake": 2131000,
+        "payout": 1706620,
+        "hits": 1428,
+        "roiPercent": 80.09
       },
       "strategies": {
         "baseline": {
-          "races": 4274,
-          "stake": 2137000,
-          "payout": 1714460,
-          "hits": 1426,
-          "roiPercent": 80.23
+          "races": 4242,
+          "stake": 2121000,
+          "payout": 1699310,
+          "hits": 1420,
+          "roiPercent": 80.12
         },
         "favorite": {
-          "races": 4209,
-          "stake": 2104500,
-          "payout": 1679790,
-          "hits": 1410,
-          "roiPercent": 79.82
+          "races": 4180,
+          "stake": 2090000,
+          "payout": 1666550,
+          "hits": 1405,
+          "roiPercent": 79.74
         },
         "medium": {
-          "races": 2403,
-          "stake": 1201500,
-          "payout": 934450,
-          "hits": 817,
-          "roiPercent": 77.77
+          "races": 2377,
+          "stake": 1188500,
+          "payout": 935790,
+          "hits": 822,
+          "roiPercent": 78.74
         },
         "long": {
-          "races": 717,
-          "stake": 358500,
-          "payout": 334880,
-          "hits": 177,
-          "roiPercent": 93.41
+          "races": 709,
+          "stake": 354500,
+          "payout": 323030,
+          "hits": 171,
+          "roiPercent": 91.12
         },
         "selected": {
-          "races": 3120,
-          "stake": 1560000,
-          "payout": 1269330,
-          "hits": 994,
-          "roiPercent": 81.37
+          "races": 3086,
+          "stake": 1543000,
+          "payout": 1258820,
+          "hits": 993,
+          "roiPercent": 81.58
         },
         "skipped": {
-          "races": 1154,
-          "stake": 577000,
-          "payout": 445130,
-          "hits": 432,
-          "roiPercent": 77.15
+          "races": 1156,
+          "stake": 578000,
+          "payout": 440490,
+          "hits": 427,
+          "roiPercent": 76.21
         }
       }
     },
     "90d": {
-      "periodStart": "2026-09-25",
-      "periodEnd": "2026-12-23",
+      "periodStart": "2026-09-26",
+      "periodEnd": "2026-12-24",
       "calendarDays": 90,
-      "filesAnalyzed": 38,
-      "missingDays": 52,
+      "filesAnalyzed": 39,
+      "missingDays": 51,
       "quality": {
-        "total": 5655,
-        "eligible": 5317,
+        "total": 5785,
+        "eligible": 5447,
         "held": 227,
         "weatherComplete": 0,
         "unsettled": 111
       },
       "allEligibleBaseline": {
-        "races": 5538,
-        "stake": 2769000,
-        "payout": 2233360,
-        "hits": 1839,
-        "roiPercent": 80.66
+        "races": 5668,
+        "stake": 2834000,
+        "payout": 2278110,
+        "hits": 1884,
+        "roiPercent": 80.38
       },
       "strategies": {
         "baseline": {
-          "races": 5317,
-          "stake": 2658500,
-          "payout": 2132140,
-          "hits": 1757,
-          "roiPercent": 80.2
+          "races": 5447,
+          "stake": 2723500,
+          "payout": 2176890,
+          "hits": 1802,
+          "roiPercent": 79.93
         },
         "favorite": {
-          "races": 5241,
-          "stake": 2620500,
-          "payout": 2096900,
-          "hits": 1740,
-          "roiPercent": 80.02
+          "races": 5371,
+          "stake": 2685500,
+          "payout": 2141650,
+          "hits": 1785,
+          "roiPercent": 79.75
         },
         "medium": {
-          "races": 3016,
-          "stake": 1508000,
-          "payout": 1175590,
-          "hits": 1013,
-          "roiPercent": 77.96
+          "races": 3076,
+          "stake": 1538000,
+          "payout": 1205320,
+          "hits": 1042,
+          "roiPercent": 78.37
         },
         "long": {
-          "races": 901,
-          "stake": 450500,
-          "payout": 420420,
-          "hits": 227,
-          "roiPercent": 93.32
+          "races": 926,
+          "stake": 463000,
+          "payout": 422440,
+          "hits": 229,
+          "roiPercent": 91.24
         },
         "selected": {
-          "races": 3917,
-          "stake": 1958500,
-          "payout": 1596010,
-          "hits": 1240,
-          "roiPercent": 81.49
+          "races": 4002,
+          "stake": 2001000,
+          "payout": 1627760,
+          "hits": 1271,
+          "roiPercent": 81.35
         },
         "skipped": {
-          "races": 1400,
-          "stake": 700000,
-          "payout": 536130,
-          "hits": 517,
-          "roiPercent": 76.59
+          "races": 1445,
+          "stake": 722500,
+          "payout": 549130,
+          "hits": 531,
+          "roiPercent": 76
         }
       }
     }
