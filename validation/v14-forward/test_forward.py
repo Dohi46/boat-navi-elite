@@ -180,7 +180,8 @@ class ForwardTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'duplicate'):
                 daily.settled_rows()
 
-    def test_no_lock_if_cutoff_passes_during_calculation(self):
+    @patch.object(daily.water,"capture",return_value=({},None))
+    def test_no_lock_if_cutoff_passes_during_calculation(self, capture):
         doc=dict(date=str(START),engine='v13-reference-no-odds',races=[self.row])
         with tempfile.TemporaryDirectory() as tmp, patch.object(daily,'FORECASTS',Path(tmp)), \
                 patch.object(daily,'morning',return_value=json.dumps(doc).encode()), \

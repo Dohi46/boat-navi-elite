@@ -80,5 +80,7 @@ if __name__ == '__main__':
     now = datetime.now(JST)
     data = report(OUT, now.date())
     data['asof'] = now.strftime('%Y-%m-%d %H:%M JST')
+    from quality import generate
+    content = render(data).replace("<footer>", generate(now.date())+"<footer>")
     with Path(sys.argv[1]).open('x', encoding='utf-8') as f:
-        f.write(render(data))
+        f.write(content)

@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 import os
 import tempfile
 import time
+import water
 from http.client import HTTPException
 
 from model import ARMS, COLUMNS, HERE, START, VERSION, Models, check, old, program, training
@@ -110,6 +111,7 @@ def forecast(day, slot):
     b=download(day.strftime('https://www1.mbrace.or.jp/od2/B/%Y%m/b%y%m%d.lzh'))
     lineups=program(day,b)
     model=Models(*training())
+    observation, stadiums=water.capture(day,lambda: datetime.now(JST))
     payload=lock_inputs(day,datetime.now(JST),json.loads(raw),lineups,model)
     payload.update(baseline_sha256=hashlib.sha256(raw).hexdigest(),program_sha256=hashlib.sha256(b).hexdigest())
     finished=datetime.now(JST)
@@ -118,6 +120,18 @@ def forecast(day, slot):
         for r in payload['races']), 'cutoff changed during computation')
     payload['locked_at']=finished.isoformat()
     write(path,payload)
+    try:
+        if stadiums is not None:
+            stamp=datetime.fromisoformat(observation['received'])
+            check(stamp<=finished,'invalid preview time')
+            observation['races']=[dict(venue=r['venue'],race=r['race'],
+                **water.sample(r,stadiums,stamp,str(day))) for r in payload['races']]
+        observation['sha256_baseline']=payload['baseline_sha256']
+        observation['skipped']=[{k:r.get(k) for k in ('venue','race','reason')}
+                                for r in json.loads(raw).get('skipped',[]) if isinstance(r,dict)]
+        write(OUT/'water'/path.name,observation)
+    except (OSError,ValueError) as exc:
+        print('::warning::Preview archive unavailable',exc)
 
 
 def committed(path):
@@ -218,6 +232,13 @@ def run(today, slot='early'):
             write(dest,result)
         except (OSError,HTTPException,ValueError,KeyError,TypeError) as e:
             errors[str(day)]=str(e)
+    if str(today) in errors:
+        log=OUT/'collection'/f'{today}-{slot}.json'
+        try:
+            if not log.exists():
+                write(log,dict(day=str(today),slot=slot,error=errors[str(today)]))
+        except OSError as exc:
+            print('::warning::Collection log unavailable',exc)
     rows=settled_rows()
     report=decision(rows)
     report['pending']=errors
