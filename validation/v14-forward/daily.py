@@ -126,6 +126,8 @@ def forecast(day, slot):
             check(stamp<=finished,'invalid preview time')
             observation['races']=[dict(venue=r['venue'],race=r['race'],
                 **water.sample(r,stadiums,stamp,str(day))) for r in payload['races']]
+        observation['coverage']=water.coverage(observation.get('races',[]),len(payload['races']))
+        observation['locked_at']=payload['locked_at']
         observation['sha256_baseline']=payload['baseline_sha256']
         observation['skipped']=[{k:r.get(k) for k in ('venue','race','reason')}
                                 for r in json.loads(raw).get('skipped',[]) if isinstance(r,dict)]

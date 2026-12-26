@@ -46,6 +46,7 @@ def breakdown(groups, title):
 def generate(today):
     venues, courses = defaultdict(list), defaultdict(list)
     rows=[]
+    weather=[]
     archive=load(HERE/'source_skips.json')
     for i in range((today-START).days+1):
         day=START+timedelta(days=i)
@@ -60,6 +61,10 @@ def generate(today):
         received=set(locked)|set(excluded)
         reasons=Counter(r['reason'] for r in excluded.values())
         water=load(OUT/'water'/name)
+        if water.get('coverage'):
+            fields=('wind_direction_number','wind_speed','wave_height','complete')
+            weather.append([day,water.get('received') or '取得失敗','不明',
+                            *[str(water['coverage'][k]['pct'])+'%' for k in fields]])
         source=archive.get(str(day),water)
         skips={}
         if forecast and source.get('sha256_baseline',source.get('sha256'))==forecast['baseline_sha256']:
@@ -102,4 +107,7 @@ def generate(today):
 取得履歴は試行単位で、除外レース数には加算しません。</p></section>
 <section><h2>競艇場別・勝者の実進入コース別</h2>
 <p>各セルは的中率 / 回収率（%）。精算済みレースを勝者の実進入で事後分類。枠番による補完なし。予想には使用しません。</p>'''
-        +breakdown(venues,'場コード')+breakdown(courses,'勝者コース')+'</section>')
+        +breakdown(venues,'場コード')+breakdown(courses,'勝者コース')+'</section>'
+        +'<section><h2>直前気象の取得率（固定R基準）</h2>'
+        + (table(['日付','応答取得時刻','観測時刻','風向','風速','波高','全項目'],weather[::-1])
+           if weather else '<p>取得実績なし</p>')+'</section>')
