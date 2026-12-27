@@ -82,3 +82,30 @@ ZIPだけで予想を再コミットすると初回固定の証跡が失われ�
 ```sh
 python -B validation/v14-forward/integrity.py "$(mktemp -d)/research.zip"
 ```
+
+### 独立保管と停止監視（承認後のみ）
+
+GitHubのランナーとは別の管理端末で、暗号化された専用マウントを使用する。
+新しい有料サービス・外部への送信は不要。専用の完全な研究ブランチのクローンと既存の
+読み取り権限が必要。承認前に設定・起動しない。承認後は既存の端末スケジューラで
+次のコマンドを1時間ごとに1回だけ実行する。状態ファイルはディスクと別の永続領域に置く。
+
+```sh
+python -B validation/v14-forward/sentinel.py /mnt/approved-volume /var/lib/boat-monitor/state.json
+```
+
+GitHubへの書込・再実行はしない。取得失敗時2秒・5秒後に再試行。
+10時以降に前日公式成績と当日依頼、14時以降に未固定・再試行漏れを検知（JST）。
+処理停止は成果の遅れから判定し、単なる公開待ちとは区別する。標準出力の
+ALERT / RECOVERED を端末の通知ログとして扱う。同じ障害の継続中は再通知しない。
+監視端末自体の停止は別の監視が必要。CIは実行時の一時復元試験と警告のみ。
+
+世代はコミット別。既存の破損世代は自動削除・上書きしない。復元は健全な世代を選び、
+同じ版の検証コードと依存関係を使用し、未作成パスへ展開する。
+```python
+from pathlib import Path
+from sentinel import verify
+verify(Path('/mnt/approved-volume/boat-nexus-v14/<SHA>'), Path('/tmp/new-restore'))
+```
+対象は研究成績・前向き検証・前向き依頼と固定コミット時刻。リポジトリ全体の複製ではない。
+ハッシュは偶発破損検知用。復元結果を自動pushしない。容量・保持期限は運用開始前に決める。

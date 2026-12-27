@@ -42,7 +42,7 @@ def reconcile(f, s, stamp):
     return list(included.values())
 
 
-def validate(root):
+def validate(root, stamp_for=committed):
     history=root/HISTORY
     out=root/FORWARD
     summary=read(out/'summary.json')
@@ -76,7 +76,7 @@ def validate(root):
         s=read(dest) if dest.exists() else None
         if not s and path.stem<str(today):
             print('::warning::Unsettled',name)
-        rows.extend(reconcile(f,s,committed(OUT/'forecasts'/name)))
+        rows.extend(reconcile(f,s,stamp_for(OUT/'forecasts'/name)))
         official=history/name
         if s and official.exists():
             check(s['sha256']==read(official)['sha256'],'official source mismatch')

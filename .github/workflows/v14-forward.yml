@@ -94,6 +94,7 @@ jobs:
             changed=true
           fi
           python -B validation/v14-forward/integrity.py "$RUNNER_TEMP/research.zip"
+          (cd validation/v14-forward && python -B -c "import sentinel; sentinel.drill()")
           if $changed; then
             gh auth setup-git
             python -B validation/v14-forward/publish.py
