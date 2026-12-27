@@ -72,22 +72,39 @@ jobs:
             test "$?" = 1
           fi
           python -B validation/v14-forward/daily.py
-      - name: Save only the research records, including pending reasons
+      - name: Validate and archive research records
+        id: archive
         if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
+          set -euo pipefail
           dir=data/research/v14-forward/20261220-A
-          if [ ! -d "$dir" ]; then exit 0; fi
+          test -d "$dir"
           git add -- "$dir"
-          if git diff --cached --quiet; then exit 0; fi
-          if git diff --cached --name-only --diff-filter=MD | grep -v "^$dir/summary.json$"; then exit 1; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Archive immutable v14 research forecasts and settlements"
-          gh auth setup-git
-          git push origin HEAD:refs/heads/research/result-v14-20261203
+          changed=false
+          if ! git diff --cached --quiet; then
+            git diff --cached --no-renames --name-status | while read -r status path; do
+              if [[ "$status" == M && "$path" == "$dir/summary.json" ]]; then continue; fi
+              [[ "$status" == A && "$path" =~ ^$dir/(forecasts|settled|collection|water)/[0-9]{4}-[0-9]{2}-[0-9]{2}(-early|-retry)?\.json$ ]] || exit 1
+            done
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Archive immutable v14 research forecasts and settlements"
+            changed=true
+          fi
+          python -B validation/v14-forward/integrity.py "$RUNNER_TEMP/research.zip"
+          if $changed; then
+            gh auth setup-git
+            python -B validation/v14-forward/publish.py
+          fi
+      - name: Verified research backup
+        if: always() && steps.archive.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: v14-verified-backup
+          path: ${{ runner.temp }}/research.zip
+          if-no-files-found: error
       - name: Build read-only performance dashboard
         if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
         run: python -B validation/v14-forward/dashboard.py "$RUNNER_TEMP/v14-dashboard.html"
