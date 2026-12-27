@@ -127,6 +127,27 @@ def official_entry(path, day, venue, race, row):
             if k in verified}
 
 
+def valid_saved_payout(result):
+    if not isinstance(result, dict):
+        return False
+    payouts = result.get('winningCombinations')
+    if not isinstance(payouts, list) or not payouts:
+        return False
+    seen = set()
+    for item in payouts:
+        if not isinstance(item, dict):
+            return False
+        combination, amount = item.get('combination'), item.get('amount')
+        if (not isinstance(combination, str)
+                or not re.fullmatch(r'[1-6]-[1-6]-[1-6]', combination)
+                or len(set(combination.split('-'))) != 3
+                or combination in seen or type(amount) is not int
+                or amount <= 0 or amount % 10):
+            return False
+        seen.add(combination)
+    return True
+
+
 def supplement(doc, manifest, html_dir=None):
     if doc['date'] != manifest['date']:
         raise ValueError('date mismatch')
@@ -148,17 +169,21 @@ def supplement(doc, manifest, html_dir=None):
     for key, race in sorted(original.items()):
         row = evidence.get(key, {})
         status = 'unresolved'
-        if race.get('result') is not None:
-            status = 'saved_result'
+        saved = race.get('result')
+        if saved is not None:
+            status = 'saved_result' if valid_saved_payout(saved) else 'payout_missing'
         elif (row.get('http') == 200 and row.get('status') == 'cancelled'
               and row.get('cancellation_evidence') == 'h3.title12_title:レース中止'):
             status = 'unresolved'
         elif row.get('http') == 200 and row.get('status') == 'result':
             status = 'payout_missing'
         entry = dict(venue=key[0], race=key[1], status=status)
-        needs_check = status in ('payout_missing', 'cancelled') or (
+        needs_check = (status == 'payout_missing' and row.get('http') == 200
+                       and row.get('status') == 'result') or (
             status == 'unresolved' and row.get('http') == 200
             and row.get('status') in ('cancelled', 'trifecta_void', 'race_void'))
+        if status == 'payout_missing' and not needs_check:
+            entry['missing_reason'] = 'missing_verified_result_evidence'
         if needs_check and html_dir is None:
             entry['missing_reason'] = 'missing_html_directory'
         if needs_check and html_dir is not None:
