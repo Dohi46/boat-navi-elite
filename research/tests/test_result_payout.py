@@ -105,7 +105,7 @@ class PayoutTests(unittest.TestCase):
 
     def test_skip_saved_failed_and_cancelled(self):
         row = self.manifest['rows'][0]
-        self.doc['races'][0]['result'] = {'existing': True}
+        self.doc['races'][0]['result'] = {'winningCombinations': [{'combination': '6-1-2', 'amount': 3220}], 'payout': 0}
         self.assertEqual(self.run_report()[0]['status'], 'saved_result')
         self.doc['races'][0]['result'] = None
         row.update(http=503)
@@ -131,6 +131,22 @@ class PayoutTests(unittest.TestCase):
                     self.assertEqual(len(payouts), 2)
                     self.assertEqual({p['combination']: p['amount'] for p in payouts},
                                      {'6-1-2': 3220, second: 980})
+
+    def test_saved_partial_payout_replays_without_mutation(self):
+        for payouts in ([], [{'combination': '6-1-2'}],
+                        [{'combination': '6-1-2', 'amount': 0}]):
+            self.doc['races'][0]['result'] = dict(winningCombinations=payouts, payout=0, stake=300)
+            before = deepcopy(self.doc)
+            self.path.write_text(HTML.replace('3,220', ''))
+            self.assertEqual(self.run_report()[0]['status'], 'payout_missing')
+            self.path.write_text(HTML)
+            first = self.run_report()
+            self.assertEqual(first[0]['winningCombinations'], [dict(combination='6-1-2', amount=3220)])
+            self.assertEqual(first, self.run_report())
+            self.assertEqual(self.doc, before)
+            self.manifest['rows'][0]['http'] = 503
+            self.assertEqual(self.run_report()[0]['missing_reason'], 'missing_verified_result_evidence')
+            self.manifest['rows'][0]['http'] = 200
 
     def test_cli_refuses_overwrite(self):
         import json
