@@ -1,7 +1,7 @@
 // Aggregate GitHub Actions health. No production writes.
 'use strict';
 const fs=require('node:fs');
-const {workflowStatus,shadowStatus}=require('./operations_health_policy.cjs');
+const {workflowStatus,shadowStatus,snapshotStatus}=require('./operations_health_policy.cjs');
 const jst=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 const today=jst(new Date());
 const yesterday=jst(new Date(Date.now()-86400000));
@@ -25,16 +25,14 @@ async function main(){
   const payload=await res.json();
   const matching=(payload.workflow_runs||[]).filter(r=>['schedule','workflow_dispatch'].includes(r.event)&&jst(new Date(r.created_at))===c.date);
   const jstHour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
-  const {status,success,latest}=workflowStatus({id:c.id,date:c.date,today,hour:jstHour,matching});
+  const {status,success,reported}=workflowStatus({id:c.id,date:c.date,today,hour:jstHour,matching});
   const pushSuccess=(payload.workflow_runs||[]).find(r=>r.event==='push'&&r.status==='completed'&&r.conclusion==='success');
-  checksOut.push({...c,status,runId:success?.id||latest?.id||null,conclusion:success?.conclusion||latest?.conclusion||null,runCount:matching.length,lastPushSuccessAt:pushSuccess?.created_at||null,lastPushSuccessRunId:pushSuccess?.id||null});
+  checksOut.push({...c,status,runId:reported?.id??null,conclusion:reported?.conclusion??null,lastSuccessRunId:success?.id??null,runCount:matching.length,lastPushSuccessAt:pushSuccess?.created_at||null,lastPushSuccessRunId:pushSuccess?.id||null});
  }
  const snapshot='data/auto/'+yesterday+'.json';
  let data=null;
  if(fs.existsSync(snapshot)){try{data=JSON.parse(fs.readFileSync(snapshot,'utf8'));}catch(e){data=null;}}
- const races=Array.isArray(data?.races)?data.races:[];
- const unsettled=races.filter(r=>!r.result).length;
- const snapshotCheck={id:'snapshot',date:yesterday,status:data?.date===yesterday&&races.length&&unsettled===0?'ok':'alert',races:races.length,unsettled};
+ const snapshotCheck=snapshotStatus(data,yesterday);
  const shadowPath='data/shadow/'+yesterday+'.json';
  let shadow=null;
  if(fs.existsSync(shadowPath)){try{shadow=JSON.parse(fs.readFileSync(shadowPath,'utf8'));}catch(e){shadow=null;}}
@@ -57,14 +55,14 @@ async function main(){
   const counts={ok:all.filter(x=>x.status==='ok').length,pending:all.filter(x=>x.status==='pending').length,alert:all.filter(x=>x.status==='alert').length};
   const lines=['## BOAT NEXUS operations health','**Overall: '+report.status.toUpperCase()+'** ('+today+' JST)','OK '+counts.ok+' / PENDING '+counts.pending+' / ALERT '+counts.alert,'','| Check | Date (JST) | Status | Details |','| --- | --- | --- | --- |'];
   for(const x of all){
-   const detail=x.id==='snapshot'?x.races+' races, '+x.unsettled+' unsettled':x.id==='shadowSelection'?x.locks+' locks, '+x.preRegistered+' registered, '+x.legacy+' legacy, '+x.invalid+' invalid':x.runCount+' scheduled/manual runs'+(x.lastPushSuccessAt?', last push success '+x.lastPushSuccessAt:'');
+   const detail=x.id==='snapshot'?x.races+' races, '+x.unsettled+' unsettled, '+x.duplicates+' duplicates, '+x.invalid+' invalid, countsMatch='+x.countsMatch:x.id==='shadowSelection'?x.locks+' locks, '+x.preRegistered+' registered, '+x.legacy+' legacy, '+x.invalid+' invalid':x.runCount+' scheduled/manual runs, #'+(x.runId||'none')+' '+(x.conclusion||x.status)+(x.lastPushSuccessAt?', last push success '+x.lastPushSuccessAt:'');
    lines.push('| '+x.id+' | '+x.date+' | '+x.status.toUpperCase()+' | '+detail+' |');
   }
   lines.push('','A green workflow run means the monitor completed without critical alerts; PENDING checks may still remain.');
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
  }
  console.log(JSON.stringify(report,null,2));
- for(const c of all)if(c.status!=='ok')console.log('::warning::'+c.id+' '+c.status+' ('+c.date+')');
+ for(const c of all)if(c.status!=='ok')console.log('::warning::'+c.id+' '+c.status+' ('+c.date+')'+(c.runId?' #'+c.runId+' '+c.conclusion:''));
  if(report.status==='alert')process.exitCode=1;
 }
 main().catch(e=>{console.error('::error::'+e.message);process.exitCode=1;});

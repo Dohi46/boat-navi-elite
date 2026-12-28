@@ -180,7 +180,7 @@ jobs:
                     throw Error('Concurrent update changed a published shadow lock: '+key);
                 }
               }
-              NODE
+          NODE
               if git push origin HEAD:main; then exit 0; fi
               sleep 2
             done

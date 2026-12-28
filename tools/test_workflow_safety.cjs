@@ -36,3 +36,42 @@ assert.ok(observations.includes('data/external/boatracecsv/$today.json'),'Publis
 assert.match(observations,/continue-on-error: true/,'Observation failures must not invalidate settlement');
 assert.match(step(settle,'Report actual saved data'),/continue-on-error: true/);
 console.log('PASS: baseline-first, validated shadow-only, and independent reporting');
+
+// YAML removes ten spaces from these literal blocks. Bash requires an exact terminator.
+const {spawnSync}=require('node:child_process');
+function checkShell(script){
+ const result=spawnSync('bash',['-n','-c',script],{timeout:3000,encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+ assert.equal(result.stderr,'');
+}
+const blocks=[...settle.matchAll(/^        run: \|\n((?:(?: {10}.*)?\n)+)/gm)]
+ .map(m=>m[1].replace(/^ {10}/gm,''));
+const publication=blocks.find(s=>s.includes('Concurrent update changed'));
+assert(publication);
+for(const script of blocks){
+ checkShell(script);
+ for(const match of script.matchAll(/<<'NODE'\n([\s\S]*?)\nNODE$/gm)){
+  const result=spawnSync(process.execPath,['--check'],{timeout:3000,input:match[1],encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+ }
+}
+assert.equal((publication.match(/^NODE$/gm)||[]).length,2);
+assert.throws(()=>checkShell(publication.replace(/\nNODE\n(?= +if git push)/,'\n    NODE\n')));
+// Mock all external commands: exercise retry, exhaustion and failed lock validation.
+for(const [mode,expected,count] of [['retry',0,2],['exhaust',1,5],['conflict',1,0]]){
+ const stub=`
+ pushes=0
+ git(){
+   case "$1" in
+     diff) return 1;;
+     push) pushes=$((pushes+1)); echo PUSH; [[ "${mode}" == retry && $pushes == 2 ]];;
+     *) return 0;;
+   esac
+ }
+ node(){ cat >/dev/null; [[ "${mode}" != conflict ]]; }
+ sleep(){ :; }
+ `;
+ const r=spawnSync('bash',['-e','-c',stub+publication],{encoding:'utf8'});
+ assert.equal(r.status,expected,r.stderr);
+ assert.equal((r.stdout.match(/PUSH/g)||[]).length,count);
+}

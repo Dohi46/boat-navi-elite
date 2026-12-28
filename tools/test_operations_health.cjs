@@ -20,3 +20,19 @@ assert.equal(shadowStatus({...s,invalid:1}),'alert');
 assert.equal(shadowStatus({...s,date:'2026-11-16'}),'alert');
 assert.equal(shadowStatus({...s,legacy:0}),'alert');
 console.log('PASS: schedule grace, failures, and legacy shadow status');
+
+const failure={id:52085811715,status:'completed',conclusion:'failure'};
+const earlier={id:52018849765,status:'completed',conclusion:'success'};
+const result=workflowStatus({...base,id:'settlement',matching:[failure,earlier]});
+assert.equal(result.status,'alert');
+assert.equal(result.reported.id,failure.id);
+assert.equal(result.success.id,earlier.id);
+const {snapshotStatus}=require('./operations_health_policy.cjs');
+const row={raceDate:base.date,venue:1,race:1,cutoff:'2026-11-18 11:00:00',picks:[{}],result:{}};
+const doc={date:base.date,races:[row],settlement:{pendingRaces:0,settledRaces:1}};
+assert.equal(snapshotStatus(doc,base.date).status,'ok');
+for(const races of [[],[null],[{...row,result:null}],[{...row,picks:[]}],[row,{...row,venue:'01'}]]){
+ assert.equal(snapshotStatus({...doc,races},base.date).status,'alert');
+}
+assert.equal(snapshotStatus({...doc,settlement:null},base.date).status,'alert');
+assert.equal(snapshotStatus({...doc,races:[row,row]},base.date).duplicates,1);
