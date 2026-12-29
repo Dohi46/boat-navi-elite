@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const plan=require('./timer.cjs'), {decide}=require('./gate.cjs');
+const day='2026-12-29', now=Date.parse(day+'T07:15:00+09:00');
+const race={date:day,closed_at:day+' 09:00:00',racers:Object.fromEntries([1,2,3,4,5,6].map(i=>[i,{national_win_rate:5}]))};
+const input={runs:[],existing:null,programs:{stadiums:{1:{races:{1:race}}}}};
+const existing={date:day,engine:'v13-reference-no-odds',races:[{venue:1,race:1,picks:[{}],raceDate:day,cutoff:race.closed_at,capturedAt:new Date(now).toISOString()}]};
+test('independent JST slots and delayed cron',()=>{
+  for(const minutes of [0,15]) assert.deepEqual(plan(now+minutes*60000,input),{workflow:'daily-predictions.yml',ref:'main',inputs:{morning_day:day}});
+  assert.equal(plan(now+60000,input),'outside');
+  assert.equal(decide({now:now+359*60000,existing}),'saved');
+  assert.equal(decide({now:now+359*60000,existing:null}),'collect');
+});
+test('no duplicate trigger or stale request',()=>{
+  for(const status of ['queued','in_progress','waiting']) assert.equal(plan(now,{...input,runs:[{status}]}),'active');
+  assert.equal(plan(now,{...input,existing}),'saved');
+  assert.throws(()=>decide({now,existing:null,requested:'2026-12-28'}));
+  assert.throws(()=>decide({now,existing:{...existing,races:existing.races.concat(existing.races)}}));
+  assert.throws(()=>plan(now,{...input,runs:null}));
+});
+test('incomplete, stale or closed input is withheld',()=>{
+  for(const change of [{racers:{}},{date:'2026-12-28'},{closed_at:day+' 07:15:00'}]){
+    const sample=structuredClone(input);
+    Object.assign(sample.programs.stadiums[1].races[1],change);
+    assert.equal(plan(now,sample),'not-ready');
+  }
+});
+test('missing file and damaged snapshot are distinct',()=>{
+  assert.throws(()=>decide({now,existing:{date:day,races:[]}}));
+  const late=structuredClone(existing);
+  late.races[0].capturedAt=day+'T09:00:00+09:00';
+  assert.throws(()=>decide({now,existing:late}));
+});
+test('read-only probe fails closed on errors and checks active runs',async()=>{
+  const probe=require('./probe.cjs');
+  const get=p=>p.startsWith('actions/')?{workflow_runs:[]}:[];
+  assert.equal((await probe(now,get,async()=>input)).inputs.morning_day,day);
+  assert.equal(await probe(now,p=>p.startsWith('actions/')?{workflow_runs:[{status:'queued'}]}:[],assert.fail),'active');
+  await assert.rejects(probe(now,()=>{throw Error('403')},assert.fail),/403/);
+});

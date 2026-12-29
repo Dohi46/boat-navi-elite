@@ -75,3 +75,25 @@ for(const [mode,expected,count] of [['retry',0,2],['exhaust',1,5],['conflict',1,
  assert.equal(r.status,expected,r.stderr);
  assert.equal((r.stdout.match(/PUSH/g)||[]).length,count);
 }
+
+// Execute the actual rebase guard, with only the git reads replaced.
+const retryGuard=[...publication.matchAll(/<<'NODE'\n([\s\S]*?)\nNODE$/gm)][1][1];
+const snapshot={date:'2026-12-29',races:{'1-1':{picks:['1-2-3']}}};
+for(const [remote,expected] of [[snapshot,null],
+   [{...snapshot,date:'2026-12-28'},/Shadow date changed/],
+   [{...snapshot,races:{'1-1':{picks:['2-1-3']}}},/Concurrent update changed/]]){
+ const execute=()=>require('node:vm').runInNewContext(retryGuard,{
+   process:{env:{SHADOW_DATE:snapshot.date}},
+   require(name){
+     assert.equal(name,'node:child_process');
+     return {execFileSync(cmd,[verb,ref]){
+       assert.equal(cmd,'git');
+       assert.equal(verb,'show');
+       assert.match(ref,/^(HEAD|origin\/main):data\/shadow\/2026-12-29\.json$/);
+       return JSON.stringify(ref.startsWith('HEAD:')?snapshot:remote);
+     }};
+   }
+ });
+ if(expected)assert.throws(execute,expected);
+ else assert.doesNotThrow(execute);
+}

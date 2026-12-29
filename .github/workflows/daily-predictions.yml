@@ -3,18 +3,48 @@ on:
   schedule:
     - cron: '15 22 * * *' # 07:15 JST (UTC previous day)
   workflow_dispatch:
+    inputs:
+      morning_day:
+        description: Optional JST day for a guarded morning trigger
+        type: string
+        required: false
 permissions:
   contents: write
 concurrency:
   group: boat-nexus-daily
   cancel-in-progress: false
 jobs:
+  gate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      decision: ${{ steps.check.outputs.decision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - id: check
+        env:
+          REQUEST_DAY: ${{ inputs.morning_day }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == workflow_dispatch && -z "$REQUEST_DAY" ]]; then
+            echo decision=collect >> "$GITHUB_OUTPUT"
+          else
+            node validation/morning/gate.cjs >> "$GITHUB_OUTPUT"
+          fi
   collect:
+    needs: gate
+    if: needs.gate.outputs.decision == 'collect'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:

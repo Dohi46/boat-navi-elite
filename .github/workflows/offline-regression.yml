@@ -2,6 +2,7 @@ name: BOAT NEXUS offline regression tests
 on:
   push:
     paths:
+      - 'validation/morning/**'
       - 'tools/test_shadow_lock.cjs'
       - 'tools/test_settlement_audit.cjs'
       - 'tools/test_settlement_execution.cjs'
@@ -43,6 +44,8 @@ jobs:
           node --check tools/operations_health_policy.cjs
           node --check tools/test_operations_health.cjs
           node --check tools/test_workflow_safety.cjs
+      - name: Exercise morning trigger offline
+        run: node --test validation/morning/test.cjs
       - name: Test production and shadow workflow isolation
         run: node tools/test_workflow_safety.cjs
       - name: Test operations monitoring classifications
