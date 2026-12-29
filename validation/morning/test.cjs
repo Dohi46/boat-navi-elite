@@ -38,3 +38,23 @@ test('read-only probe fails closed on errors and checks active runs',async()=>{
   assert.equal(await probe(now,p=>p.startsWith('actions/')?{workflow_runs:[{status:'queued'}]}:[],assert.fail),'active');
   await assert.rejects(probe(now,()=>{throw Error('403')},assert.fail),/403/);
 });
+test('each lane can use another valid input when national rate is missing',()=>{
+  const sample=structuredClone(input);
+  const row=sample.programs.stadiums[1].races[1];
+  row.racers[1]={average_start_timing:'0.15'};
+  assert.equal(plan(now,sample).inputs.morning_day,day);
+  for(const bad of [true,Infinity,'Infinity',null,-1,0,'']){
+    row.racers[1]={average_start_timing:bad};
+    assert.equal(plan(now,sample),'not-ready');
+  }
+  row.preview={racers:{1:{exhibition_time:6.8}}};
+  assert.equal(plan(now,sample).inputs.morning_day,day);
+  sample.programs.stadiums[1].races['01']=row;
+  assert.equal(plan(now,sample),'not-ready');
+});
+test('no requests outside slots or delayed proposals on a stale clock',async()=>{
+  const probe=require('./probe.cjs');
+  assert.equal(await probe(now+60000,assert.fail,assert.fail),'outside');
+  const get=p=>p.startsWith('actions/')?{workflow_runs:[]}:[];
+  assert.equal(await probe(now,get,async()=>input,()=>now+900000),'outside');
+});
