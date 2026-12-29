@@ -148,12 +148,16 @@ class ForwardTests(unittest.TestCase):
             with self.assertRaises(daily.AwaitingPublication):
                 daily.morning(START,'retry')
             self.assertEqual(sleep.call_count,18)
+            self.assertEqual([c.args for c in sleep.call_args_list], [(420,)]*18)
+            sleep.reset_mock()
             from unittest.mock import MagicMock
             response=MagicMock()
             response.__enter__.return_value.status=200
             response.__enter__.return_value.read.return_value=b'published'
-            fetch.side_effect=[missing]*11+[response]
+            fetch.side_effect=[missing]*16+[response]
             self.assertEqual(daily.morning(START,'retry'),b'published')
+            # 11:28 JST request, published 13:14 JST, next probe 13:20 JST.
+            self.assertEqual(sum(c.args[0] for c in sleep.call_args_list),112*60)
             fetch.side_effect=HTTPError('morning',403,'Forbidden',{},None)
             with self.assertRaises(OSError) as err:
                 daily.morning(START,'early')

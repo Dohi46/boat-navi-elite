@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 115
+    timeout-minutes: 155
     steps:
       - uses: actions/checkout@v4
         with:

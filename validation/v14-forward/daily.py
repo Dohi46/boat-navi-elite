@@ -58,7 +58,7 @@ def morning(day, slot):
             if attempt+1==attempts:
                 raise AwaitingPublication(str(exc)) from exc
             print('Waiting for morning publication',day,attempt+1,flush=True)
-            time.sleep(300)
+            time.sleep(420)
 
 
 def download(url):
