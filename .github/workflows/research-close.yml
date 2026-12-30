@@ -1,0 +1,27 @@
+name: Research closing audit
+on:
+  push:
+    branches: ['research/result-v14-20261203']
+    paths:
+      - validation/v14-history/request.json
+      - .github/workflows/research-close.yml
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -B -m unittest discover -s validation/morning
+      - name: Replay previous JST day without production writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Asia/Tokyo
+        run: python3 -B validation/morning/reconcile.py "$(date -d yesterday +%F)" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

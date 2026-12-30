@@ -1,0 +1,30 @@
+import json
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+import reconcile
+from beforeinfo import inspect_page
+
+now = datetime(2026,12,30,12,15,tzinfo=timezone.utc)
+
+
+class Closing(unittest.TestCase):
+    @patch('reconcile.urllib.request.urlopen')
+    @patch('reconcile.subprocess.check_output')
+    def test_gate(self, get, source):
+        raw = dict(date='2026-12-30', races=[dict(venue=20,race=12,cutoff='2026-12-30 20:45:00',result=None)])
+        get.return_value = json.dumps(raw)
+        with self.assertRaises(ValueError):
+            reconcile.audit(now.date(), now-timedelta(seconds=1))
+        source.assert_not_called()
+        source.side_effect = TimeoutError
+        with self.assertRaises(TimeoutError):
+            reconcile.audit(now.date(), now)
+
+    def test_weather(self):
+        html = '水面気象情報 11R時点 is-direction14 is-wind10 風速</span><span>1m</span>波高</span><span>1cm</span>'
+        row = inspect_page(html, now, now)
+        self.assertFalse(row['before_cutoff'])
+        self.assertFalse(row['prediction_allowed'])
+        self.assertEqual((row['wind_css'],row['speed_mps'],row['wave_cm']), ('10','1','1'))
+        self.assertIsNone(inspect_page('',now,now)['wind_css'])

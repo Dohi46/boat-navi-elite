@@ -49,12 +49,29 @@ def replay(raw, source):
         return result
 
 
-if __name__ == '__main__':
-    day = date.fromisoformat(sys.argv[1])
+def audit(day, now):
+    from datetime import datetime, timedelta, timezone
     path = 'data/auto/'+day.isoformat()+'.json'
     raw = json.loads(subprocess.check_output(['gh','api','--method','GET',
-        'repos/Dohi46/boat-navi-elite/contents/'+path+'?ref=main','-H','Accept: application/vnd.github.raw+json']))
+        'repos/Dohi46/boat-navi-elite/contents/'+path+'?ref=main','-H','Accept: application/vnd.github.raw+json'], timeout=45))
     if raw['date'] != day.isoformat():
         raise ValueError('wrong snapshot date')
+    cutoffs = [datetime.strptime(r['cutoff'], '%Y-%m-%d %H:%M:%S').replace(
+        tzinfo=timezone(timedelta(hours=9))) for r in raw['races']]
+    if any(t.date() != day for t in cutoffs) or now < max(cutoffs)+timedelta(minutes=30):
+        raise ValueError('invalid date or too early for closing audit')
+    missing = [(r['venue'], r['race']) for r in raw['races'] if not r.get('result')]
+    if not missing:
+        check(raw, raw)
+        return dict(total=len(cutoffs), recovered=0, pending=0)
+    print('::warning::Production unsettled', day, missing)
     with urllib.request.urlopen(day.strftime('https://boatraceopenapi.github.io/api/v1/%Y/%Y%m%d.json'),timeout=30) as f:
-        print(replay(raw,json.load(f)))
+        return replay(raw,json.load(f))
+
+
+if __name__ == '__main__':
+    from datetime import datetime, timezone
+    result = audit(date.fromisoformat(sys.argv[1]), datetime.now(timezone.utc))
+    print('Sandbox only:', result)
+    if result['pending']:
+        sys.exit('Missing results after replay')
