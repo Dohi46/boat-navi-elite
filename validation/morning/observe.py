@@ -62,6 +62,24 @@ def weather(stadiums, stamp):
                 reasons=Counter(x['reason'] for x in rows), missing=missing, observed_at=None)
 
 
+def visible_coverage(doc, visible_at):
+    """Lower bound at browser confirmation, among published predictions."""
+    stamp = local(visible_at)
+    keys = set()
+    count = 0
+    for race in doc['races']:
+        key = int(race['venue']), int(race['race'])
+        cutoff = datetime.strptime(race['cutoff'], '%Y-%m-%d %H:%M:%S').replace(tzinfo=water.JST)
+        if (key in keys or cutoff.date() != stamp.date() or doc['date'] != str(stamp.date())
+                or race['raceDate'] != doc['date'] or not race['picks']):
+            raise ValueError('invalid published race')
+        keys.add(key)
+        count += cutoff > stamp
+    if not keys:
+        raise ValueError('empty snapshot')
+    return dict(before_cutoff=count, published=len(keys), lower_bound_pct=round(100*count/len(keys), 2))
+
+
 def site(day):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
@@ -129,6 +147,10 @@ def observe(clock=now):
     if 'json_at' in out:
         try:
             out['visible_at'] = site(day)
+            try:
+                out['visible_coverage'] = visible_coverage(doc, out['visible_at'])
+            except (ValueError, TypeError, KeyError) as exc:
+                out['coverage_error'] = str(exc)[:160]
         except Exception as exc:
             out['viewer_error'] = str(exc)[:200]
     return out

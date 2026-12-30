@@ -72,3 +72,17 @@ class ResearchAuditTests(unittest.TestCase):
                     (raw,dict(saved,settlement=dict(saved['settlement'],stake=200)))]:
             with self.assertRaises(ValueError):
                 check(a,b)
+
+
+class CoverageTests(unittest.TestCase):
+    def test_strict_cutoff_and_bad_snapshots(self):
+        from observe import visible_coverage
+        r = dict(venue=1, race=1, raceDate=day, cutoff=day+' 10:00:00', picks=[{}])
+        stamp = day+'T01:00:00+00:00'
+        def coverage(rows):
+            return visible_coverage(dict(date=day, races=rows), stamp)
+        self.assertEqual(coverage([r, dict(r, race=2, cutoff=day+' 10:10:00')]),
+                         dict(before_cutoff=1, published=2, lower_bound_pct=50.0))
+        for rows in ([], [r,r], [dict(r,picks=[])], [dict(r,raceDate='2026-12-29')]):
+            with self.assertRaises(ValueError):
+                coverage(rows)
