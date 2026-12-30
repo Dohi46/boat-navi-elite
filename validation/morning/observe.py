@@ -31,6 +31,7 @@ def local(iso):
 
 
 def weather(stadiums, stamp):
+    groups = {name: [] for name in ('10-20','20-40','40-60','60+')}
     rows, missing, seen = [], Counter(), set()
     for venue, stadium in stadiums.items():
         for number, race in stadium['races'].items():
@@ -46,11 +47,15 @@ def weather(stadiums, stamp):
                 continue
             row = water.sample(dict(venue=key[0], race=key[1], cutoff=race['closed_at']), stadiums, stamp, day)
             rows.append(row)
+            minutes = (cutoff-stamp).total_seconds()/60
+            bucket = '10-20' if minutes <= 20 else '20-40' if minutes <= 40 else '40-60' if minutes <= 60 else '60+'
+            groups[bucket].append(row)
             if row['reason'] == 'partial':
                 for field in water.FIELDS:
                     if field not in row['values']:
                         missing[field + ('_null' if race['preview'].get(field) is None else '_invalid')] += 1
     return dict(total=len(seen), eligible=len(rows), coverage=water.coverage(rows, len(rows)),
+                minutes_to_cutoff={k: water.coverage(v, len(v)) for k,v in groups.items()},
                 reasons=Counter(x['reason'] for x in rows), missing=missing, observed_at=None)
 
 

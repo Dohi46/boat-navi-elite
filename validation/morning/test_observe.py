@@ -47,3 +47,28 @@ class ObservationTests(unittest.TestCase):
         data=payload(record('07:30'))
         self.assertNotIn('sha',data)
         self.assertEqual(data['branch'],'research/result-v14-20261203')
+
+class ResearchAuditTests(unittest.TestCase):
+    def test_lead_time(self):
+        t = local(day+'T07:15:00+09:00')
+        races = {}
+        for i, m in enumerate([10, 20, 40, 60, 61], 1):
+            r = dict(date=day, stadium_number=1, race_number=i,
+                     closed_at=(t+timedelta(minutes=m)).strftime('%Y-%m-%d %H:%M:%S'))
+            r['preview'] = dict(r,wind_speed=0,wind_direction_number=1,wave_height=0)
+            races[str(i)] = r
+        groups = weather({'1':{'races':races}},t)['minutes_to_cutoff']
+        self.assertEqual([x['complete']['got'] for x in groups.values()],[1]*4)
+
+    def test_recovery_guards(self):
+        from reconcile import check
+        race = dict(venue=1,race=1,picks=[1],result=None)
+        raw = dict(races=[race])
+        saved = dict(races=[dict(race,result=dict(stake=100,payout=0,picks=[dict(stake=100,payout=0)]))],
+                     settlement=dict(stake=100,payout=0,settledRaces=1,pendingRaces=0))
+        self.assertEqual(check(raw,saved)['recovered'],1)
+        self.assertEqual(check(saved,saved)['recovered'],0)
+        for a,b in [(saved,raw),(dict(races=[race,race]),saved),(dict(races=[dict(race,picks=[2])]),saved),
+                    (raw,dict(saved,settlement=dict(saved['settlement'],stake=200)))]:
+            with self.assertRaises(ValueError):
+                check(a,b)
