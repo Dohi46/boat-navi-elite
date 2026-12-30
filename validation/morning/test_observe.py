@@ -86,3 +86,18 @@ class CoverageTests(unittest.TestCase):
         for rows in ([], [r,r], [dict(r,picks=[])], [dict(r,raceDate='2026-12-29')]):
             with self.assertRaises(ValueError):
                 coverage(rows)
+
+
+class MainSnapshotTests(unittest.TestCase):
+    def test_pages_lag_and_uncertain_state(self):
+        from unittest.mock import patch
+        from observe import main_snapshot
+        files = b'[{"name":"2026-12-30.json"}]'
+        with patch('observe.subprocess.check_output', side_effect=[files,b'{"date":"2026-12-30"}']):
+            self.assertEqual(main_snapshot(day)['date'], day)
+        with patch('observe.subprocess.check_output', return_value=files):
+            self.assertIsNone(main_snapshot('2026-12-31'))
+        for replies in ([b'[]'], [files,b'null'], [TimeoutError()]):
+            with patch('observe.subprocess.check_output', side_effect=replies):
+                with self.assertRaises((ValueError, TimeoutError)):
+                    main_snapshot(day)

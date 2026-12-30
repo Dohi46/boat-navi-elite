@@ -62,6 +62,23 @@ def weather(stadiums, stamp):
                 reasons=Counter(x['reason'] for x in rows), missing=missing, observed_at=None)
 
 
+def main_snapshot(day):
+    # Pages may still serve a 404 after a successful baseline commit.
+    def get(path):
+        return json.loads(subprocess.check_output(
+            ['gh', 'api', '--method', 'GET', 'repos/Dohi46/boat-navi-elite/contents/data/auto' + path
+             + '?ref=main', '-H', 'Accept: application/vnd.github.raw+json'], timeout=10))
+    files = get('')
+    if not isinstance(files, list) or not files or len(files) >= 1000:
+        raise ValueError('incomplete main listing')
+    if day + '.json' not in [item['name'] for item in files]:
+        return None
+    baseline = get('/' + day + '.json')
+    if not isinstance(baseline, dict) or baseline.get('date') != day:
+        raise ValueError('invalid main snapshot')
+    return baseline
+
+
 def visible_coverage(doc, visible_at):
     """Lower bound at browser confirmation, among published predictions."""
     stamp = local(visible_at)
@@ -136,7 +153,11 @@ def observe(clock=now):
                 '--jq','.workflow_runs | map({status})'], timeout=15))
             out['active'] = any(x['status'] != 'completed' for x in runs)
             if out.get('http') == 404 or 'json_at' in out:
-                payload = dict(existing=doc if 'json_at' in out else None, runs=runs,
+                existing = doc if 'json_at' in out else None
+                if existing is None and not out['active']:
+                    existing = main_snapshot(day)
+                    out['main_saved'] = existing is not None
+                payload = dict(existing=existing, runs=runs,
                                programs=dict(stadiums=stadiums))
                 result = subprocess.check_output(['node',str(HERE/'timer.cjs')],input=json.dumps(payload).encode(),timeout=10)
                 plan = json.loads(result)

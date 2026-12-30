@@ -58,3 +58,11 @@ test('no requests outside slots or delayed proposals on a stale clock',async()=>
   const get=p=>p.startsWith('actions/')?{workflow_runs:[]}:[];
   assert.equal(await probe(now,get,async()=>input,()=>now+900000),'outside');
 });
+test('retry only when first slot did not save and no main job is pending',()=>{
+  const retry=now+15*60000;
+  assert.equal(plan(now,{...input,programs:{stadiums:{}}}),'not-ready');
+  assert.equal(plan(retry,input).inputs.morning_day,day);
+  assert.equal(plan(retry,{...input,existing}),'saved');
+  assert.equal(plan(retry,{...input,runs:[{status:'queued'}]}),'active');
+  assert.throws(()=>plan(retry,{...input,existing:{...existing,races:[]}}));
+});
