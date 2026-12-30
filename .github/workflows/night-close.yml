@@ -1,0 +1,53 @@
+name: Night settlement and morning audit
+on:
+  schedule:
+    # JST 22:17, 23:37, 06:17
+    - cron: '17 13,21 * * *'
+    - cron: '37 14 * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/night-close.yml'
+      - 'tools/*night_close.cjs'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tools/test_night_close.cjs
+          node tools/test_settlement_execution.cjs
+          node tools/test_settlement_audit.cjs
+  close:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: boat-nexus-daily
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify one snapshot and publish only completed settlements
+        run: |
+          node tools/night_close.cjs
+          git add -u -- data/auto/
+          if git diff --cached --quiet; then exit 0; fi
+          [[ "$(git diff --cached --name-only)" =~ ^data/auto/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'data: complete verified night settlements'
+          git push origin HEAD:main
