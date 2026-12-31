@@ -1,5 +1,13 @@
 name: Night settlement and morning audit
 on:
+  workflow_dispatch:
+    inputs:
+      day:
+        required: true
+        type: string
+      slot:
+        required: true
+        type: string
   schedule:
     # JST 22:17, 23:37, 06:17
     - cron: '17 13,21 * * *'
@@ -25,7 +33,7 @@ jobs:
           node tools/test_settlement_execution.cjs
           node tools/test_settlement_audit.cjs
   close:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -42,7 +50,13 @@ jobs:
         with:
           node-version: '22'
       - name: Verify one snapshot and publish only completed settlements
+        env:
+          day: ${{ inputs.day }}
+          slot: ${{ inputs.slot }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            node validation/morning/night.cjs
+          fi
           node tools/night_close.cjs
           git add -u -- data/auto/
           if git diff --cached --quiet; then exit 0; fi

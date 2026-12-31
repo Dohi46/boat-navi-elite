@@ -11,7 +11,8 @@ function target(now) {
   return jst.toISOString().slice(0, 10);
 }
 
-function validate(doc, day, now) {
+function readyAt(doc, day) {
+  let latest = 0;
   assert.equal(doc.date, day);
   assert.ok(doc.races.length);
   const keys = new Set();
@@ -20,9 +21,15 @@ function validate(doc, day, now) {
     assert.ok(!keys.has(key) && r.raceDate === day);
     keys.add(key);
     assert.equal(r.cutoff.slice(0, 10), day);
-    assert.ok(Date.parse(r.cutoff.replace(' ', 'T') + '+09:00') + 30*60000 <= now.getTime(),
-              'Not yet 30 minutes past last cutoff or invalid cutoff');
+    const cutoff = Date.parse(r.cutoff.replace(' ', 'T') + '+09:00');
+    assert.ok(Number.isFinite(cutoff), 'Invalid cutoff');
+    latest = Math.max(latest, cutoff);
   }
+  return latest + 30*60000;
+}
+
+function validate(doc, day, now) {
+  assert.ok(now.getTime() >= readyAt(doc, day), 'Not yet 30 minutes past last cutoff');
 }
 
 function close(now = new Date()) {
@@ -30,7 +37,10 @@ function close(now = new Date()) {
   const file = path.join('data', 'auto', day + '.json');
   const original = fs.readFileSync(file);
   const before = JSON.parse(original);
-  validate(before, day, now);
+  if (now.getTime() < readyAt(before, day)) {
+    console.log('::warning::Too early for safe settlement. Deferred until next scheduled check.');
+    return;
+  }
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'night-'));
   try {
     const copy = path.join(cwd, file);
@@ -62,5 +72,5 @@ function close(now = new Date()) {
     fs.rmSync(cwd, {recursive:true,force:true});
   }
 }
-module.exports = {target, validate};
+module.exports = {target, validate, readyAt};
 if (require.main === module) close();
