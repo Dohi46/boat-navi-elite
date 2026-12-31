@@ -39,6 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -72,7 +73,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Persist v14 official research window"
           gh auth setup-git
-          git push origin HEAD:refs/heads/research/result-v14-20261203
+          python -B validation/v14-history/deliver.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
