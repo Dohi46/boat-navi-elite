@@ -31,6 +31,7 @@ def local(iso):
 
 
 def weather(stadiums, stamp):
+    candidates = []
     available = {}
     groups = {name: [] for name in ('10-20','20-40','40-60','60+')}
     rows, missing, seen = [], Counter(), set()
@@ -47,6 +48,8 @@ def weather(stadiums, stamp):
             if cutoff <= stamp + timedelta(minutes=10):
                 continue
             row = water.sample(dict(venue=key[0], race=key[1], cutoff=race['closed_at']), stadiums, stamp, day)
+            if row['reason'] in ('partial', 'no_preview') and water.pending(race.get('result'), dict(date=day, stadium_number=key[0], race_number=key[1])):
+                candidates.append((cutoff.isoformat(), *key))
             rows.append(row)
             minutes = (cutoff-stamp).total_seconds()/60
             bucket = '10-20' if minutes <= 20 else '20-40' if minutes <= 40 else '40-60' if minutes <= 60 else '60+'
@@ -57,7 +60,11 @@ def weather(stadiums, stamp):
                 for field in water.FIELDS:
                     if field not in row['values']:
                         missing[field + ('_null' if race['preview'].get(field) is None else '_invalid')] += 1
-    return dict(available_fields=available, total=len(seen), eligible=len(rows), coverage=water.coverage(rows, len(rows)),
+    candidate = None
+    if candidates:
+        deadline, venue, number = min(candidates)
+        candidate = (venue, number, deadline)
+    return dict(official_candidate=candidate, available_fields=available, total=len(seen), eligible=len(rows), coverage=water.coverage(rows, len(rows)),
                 minutes_to_cutoff={k: water.coverage(v, len(v)) for k,v in groups.items()},
                 reasons=Counter(x['reason'] for x in rows), missing=missing, observed_at=None)
 
@@ -174,6 +181,13 @@ def observe(clock=now):
                 out['coverage_error'] = str(exc)[:160]
         except Exception as exc:
             out['viewer_error'] = str(exc)[:200]
+    candidate = out.get('weather', {}).pop('official_candidate', None)
+    if candidate:
+        try:
+            from beforeinfo import compare
+            out['official_weather'] = compare(candidate, clock)
+        except Exception as exc:
+            out['official_error'] = str(exc)[:160]
     return out
 
 

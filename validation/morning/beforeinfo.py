@@ -14,3 +14,23 @@ def inspect_page(html, received, cutoff):
                 reference=find(r'(\d+R)時点'), wind_css=find(r'\bis-wind(\d+)\b'),
                 speed_mps=find(r'風速</span>\s*<span[^>]*>(\d+)m<'),
                 wave_cm=find(r'波高</span>\s*<span[^>]*>(\d+)cm<'))
+
+
+def compare(candidate, clock):
+    from datetime import datetime
+    from urllib.request import urlopen
+    venue, number, deadline = candidate
+    cutoff = datetime.fromisoformat(deadline)
+    if clock() >= cutoff or not (1 <= venue <= 24 and 1 <= number <= 12):
+        return {'status': 'withheld'}
+    url = ('https://www.boatrace.jp/owpc/pc/race/beforeinfo'
+           f'?rno={number}&jcd={venue:02d}&hd={cutoff:%Y%m%d}')
+    with urlopen(url, timeout=4) as response:
+        html = response.read().decode('utf-8')
+    received = clock()
+    if received >= cutoff:
+        return {'status': 'late', 'received': received.isoformat()}
+    row = inspect_page(html, received, cutoff)
+    row.update(venue=venue, race=number, cutoff=deadline,
+               status='available' if all(row[k] for k in ('speed_mps','wind_css','wave_cm')) else 'missing')
+    return row

@@ -66,3 +66,28 @@ test('retry only when first slot did not save and no main job is pending',()=>{
   assert.equal(plan(retry,{...input,runs:[{status:'queued'}]}),'active');
   assert.throws(()=>plan(retry,{...input,existing:{...existing,races:[]}}));
 });
+test('independent launch: approved receiver, concurrent runs and expired slot',async()=>{
+  const launch=require('./launch.cjs');
+  let active=false, approved=true, calls=0, minute=now;
+  const get=p=>{
+    if(p==='commits/main') return {sha:'a'.repeat(40)};
+    if(p.startsWith('actions/')) return {workflow_runs:active?[{status:'queued'}]:[]};
+    if(p.startsWith('contents/data/')) return [{name:'prior.json'}];
+    const path=p.slice(9).split('?')[0];
+    return {encoding:'base64',content:approved?require('node:fs').readFileSync(path,'base64'):''};
+  };
+  const send=(path,body)=>{
+    assert.equal(path,'actions/workflows/daily-predictions.yml/dispatches');
+    assert.deepEqual(body,{ref:'main',inputs:{morning_day:day}});
+    calls++; active=true; return 'requested';
+  };
+  const run=()=>launch(()=>minute,get,async()=>input,send);
+  assert.equal(await run(),'requested');
+  minute+=900000;
+  assert.equal(await run(),'active');
+  active=false; approved=false;
+  await assert.rejects(run(),/guard/);
+  approved=true;
+  assert.equal(await launch(()=>minute,get,async()=>{minute+=60000;return input;},send),'outside');
+  assert.equal(calls,1);
+});

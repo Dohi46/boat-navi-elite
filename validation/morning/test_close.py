@@ -28,3 +28,20 @@ class Closing(unittest.TestCase):
         self.assertFalse(row['prediction_allowed'])
         self.assertEqual((row['wind_css'],row['speed_mps'],row['wave_cm']), ('10','1','1'))
         self.assertIsNone(inspect_page('',now,now)['wind_css'])
+
+    @patch('urllib.request.urlopen')
+    def test_official_sample_excludes_late_response(self, get):
+        from beforeinfo import compare
+        from unittest.mock import Mock
+        candidate = (1, 3, now.isoformat())
+        early = now - timedelta(seconds=1)
+        get.return_value.__enter__.return_value.read.return_value = (
+            '水面気象情報 is-wind17 風速</span><span>0m</span>波高</span><span>2cm</span>').encode()
+        row = compare(candidate, lambda: early)
+        self.assertEqual(row['status'], 'available')
+        self.assertFalse(row['prediction_allowed'])
+        late = compare(candidate, Mock(side_effect=[early, now]))
+        self.assertEqual(late['status'], 'late')
+        self.assertNotIn('speed_mps', late)
+        self.assertEqual(compare(candidate, lambda: now)['status'], 'withheld')
+        self.assertEqual(get.call_count, 2)
