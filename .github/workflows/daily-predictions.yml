@@ -29,13 +29,8 @@ jobs:
       - id: check
         env:
           REQUEST_DAY: ${{ inputs.morning_day }}
-          EVENT: ${{ github.event_name }}
         run: |
-          if [[ "$EVENT" == workflow_dispatch && -z "$REQUEST_DAY" ]]; then
-            echo decision=collect >> "$GITHUB_OUTPUT"
-          else
-            node validation/morning/gate.cjs >> "$GITHUB_OUTPUT"
-          fi
+          node validation/morning/gate.cjs >> "$GITHUB_OUTPUT"
   collect:
     needs: gate
     if: needs.gate.outputs.decision == 'collect'
@@ -52,7 +47,11 @@ jobs:
       - name: Regression test cutoff and exhibition phase (offline)
         run: node tools/test_prediction_cutoff.cjs
       - name: Collect predictions
-        run: node tools/collect_daily_predictions.cjs
+        env:
+          REQUEST_DAY: ${{ inputs.morning_day }}
+        run: |
+          test "$(node validation/morning/gate.cjs)" = decision=collect
+          node tools/collect_daily_predictions.cjs
       - name: Verify today's baseline snapshot was created
         run: |
           node - <<'NODE'
@@ -87,6 +86,10 @@ jobs:
             # Retry if another workflow advances main. Never force push.
             for attempt in 1 2 3 4 5; do
               git fetch origin main
+              if git cat-file -e "origin/main:data/auto/$today.json" 2>/dev/null; then
+                echo "Another writer published the baseline. Stopping."
+                exit 1
+              fi
               git rebase origin/main || { git rebase --abort || true; exit 1; }
               if git push origin HEAD:main; then
                 echo "Production baseline published on attempt $attempt"

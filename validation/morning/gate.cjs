@@ -5,6 +5,8 @@ const dayAt=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 function decide({now,requested,existing,active=false}) {
   const day=dayAt(now);
   if(requested && requested!==day) throw Error('Expired dispatch');
+  if(requested && !/^07:(1[5-9]|[23][0-9]|4[0-4])$/.test(new Date(now+9*3600000).toISOString().slice(11,16)))
+    throw Error('Expired morning window');
   if(existing!==null) {
     if(existing.date!==day || existing.engine!=='v13-reference-no-odds' ||
        !Array.isArray(existing.races) || !existing.races.length) throw Error('Invalid existing baseline');

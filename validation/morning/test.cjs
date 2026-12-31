@@ -91,3 +91,50 @@ test('independent launch: approved receiver, concurrent runs and expired slot',a
   assert.equal(await launch(()=>minute,get,async()=>{minute+=60000;return input;},send),'outside');
   assert.equal(calls,1);
 });
+test('night and next-day audit share a target and fail closed',async()=>{
+  const {check,request}=require('./night.cjs');
+  const launch=require('./launch.cjs');
+  let snapshot={...existing,races:existing.races.map(r=>({...r,result:null}))};
+  let busy=false, changed=false, count=0;
+  const get=p=>{
+    if(p==='commits/main') return {sha:(changed && count++ ? 'b':'a').repeat(40)};
+    if(p.startsWith('actions/')) return {workflow_runs:busy?[{status:'waiting'}]:[]};
+    const content=p.startsWith('contents/data/')?Buffer.from(JSON.stringify(snapshot)):
+      require('node:fs').readFileSync(p.slice(9).split('?')[0]);
+    return {encoding:'base64',content:content.toString('base64')};
+  };
+  for(const time of ['2026-12-29T22:17','2026-12-29T23:37','2026-12-30T06:17']){
+    const t=Date.parse(time+':00+09:00');
+    const inputs={day,slot:time};
+    assert.deepEqual(request(t),inputs);
+    assert.equal(check(t,inputs,snapshot),'close');
+    assert.throws(()=>check(t+900000,inputs,snapshot));
+    assert.throws(()=>check(t,{...inputs,day:'2026-12-30'},snapshot));
+    assert.throws(()=>check(t,inputs,{...snapshot,races:snapshot.races.concat(snapshot.races)}));
+    const run=()=>launch(()=>t,get,assert.fail,(path,body)=>{
+      assert.equal(path,'actions/workflows/night-close.yml/dispatches');
+      assert.deepEqual(body,{ref:'main',inputs});
+      return 'requested';
+    });
+    assert.equal(await run(),'requested');
+    busy=true; assert.equal(await run(),'active'); busy=false;
+    count=0; changed=true; assert.equal(await run(),'changed'); changed=false;
+    snapshot.races[0].result={stake:500};
+    assert.equal(await run(),time.endsWith('06:17')?'requested':'saved');
+    snapshot.races[0].result=null;
+  }
+});
+test('late closing and ambiguous delivery are withheld',()=>{
+  const {check,request}=require('./night.cjs');
+  const late={...existing,races:[{...existing.races[0],cutoff:day+' 22:25:00'}]};
+  for(const [time,result] of [['22:17','early'],['23:37','close']]){
+    const t=Date.parse(day+'T'+time+':00+09:00');
+    assert.equal(check(t,request(t),late),result);
+  }
+  assert.throws(()=>decide({now:now+1800000,requested:day,existing:null}),/Expired/);
+  const once=require('./launch.cjs').once;
+  const dir=require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'slot-'));
+  assert.throws(()=>once(dir,now,()=>{throw Error('timeout');}),/timeout/);
+  assert.equal(once(dir,now+1000,assert.fail),'reserved');
+  assert.equal(once(dir,now+900000,()=>true),true);
+});
