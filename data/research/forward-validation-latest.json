@@ -9,35 +9,35 @@
     "ruleCommit": "251757eae220a28ad9ad31f5fb201652a656d4d7",
     "note": "Prospective evaluation cohort starts 2026-11-18 JST. Rule is frozen by pinned commit; do not retroactively adjust. Classification uses saved pre-cutoff features; daily report is computed after settlement."
   },
-  "filesAnalyzed": 43,
-  "daysWithEligibleRaces": 43,
+  "filesAnalyzed": 44,
+  "daysWithEligibleRaces": 44,
   "quality": {
-    "total": 6434,
-    "eligible": 6226,
+    "total": 6614,
+    "eligible": 6370,
     "held": 79,
     "weatherComplete": 0,
-    "unsettled": 129
+    "unsettled": 165
   },
   "selected": {
-    "races": 4603,
-    "stake": 2301500,
-    "payout": 1819020,
-    "hits": 1453,
-    "roiPercent": 79.04
+    "races": 4719,
+    "stake": 2359500,
+    "payout": 1869800,
+    "hits": 1486,
+    "roiPercent": 79.25
   },
   "skipped": {
-    "races": 1623,
-    "stake": 811500,
-    "payout": 653960,
-    "hits": 613,
-    "roiPercent": 80.59
+    "races": 1651,
+    "stake": 825500,
+    "payout": 663430,
+    "hits": 622,
+    "roiPercent": 80.37
   },
   "baseline": {
-    "races": 6226,
-    "stake": 3113000,
-    "payout": 2472980,
-    "hits": 2066,
-    "roiPercent": 79.44
+    "races": 6370,
+    "stake": 3185000,
+    "payout": 2533230,
+    "hits": 2108,
+    "roiPercent": 79.54
   },
   "daily": [
     {
@@ -1372,11 +1372,42 @@
         "hits": 55,
         "roiPercent": 71.04
       }
+    },
+    {
+      "date": "2027-01-01",
+      "quality": {
+        "total": 180,
+        "eligible": 144,
+        "held": 0,
+        "weatherComplete": 0,
+        "unsettled": 36
+      },
+      "selected": {
+        "races": 116,
+        "stake": 58000,
+        "payout": 50780,
+        "hits": 33,
+        "roiPercent": 87.55
+      },
+      "skipped": {
+        "races": 28,
+        "stake": 14000,
+        "payout": 9470,
+        "hits": 9,
+        "roiPercent": 67.64
+      },
+      "baseline": {
+        "races": 144,
+        "stake": 72000,
+        "payout": 60250,
+        "hits": 42,
+        "roiPercent": 83.68
+      }
     }
   ],
   "readiness": {
     "minimumCalendarDays": 30,
-    "observedCalendarDays": 43,
+    "observedCalendarDays": 44,
     "readyForReview": true
   },
   "note": "Virtual picks, not actual wagers. Future dates only; historical exploratory data excluded. Rules must remain pinned for prospective validity. Do not infer profitability from small samples."
