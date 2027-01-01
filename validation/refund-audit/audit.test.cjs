@@ -72,3 +72,14 @@ test('CLI reproduces the seven-case audit', () => {
   assert.equal(run.status, 0, run.stderr);
   assert.equal(JSON.parse(run.stdout).refundAmount, 2100);
 });
+
+test('official cancellations are credited once and inconsistent declarations fail', () => {
+  const doc = {...saved, settlement:{cancelledKeys:['22:12'],cancelledRaces:1}};
+  const a = audit(doc, official);
+  assert.equal(a.totalRefundIncludingCancellations, 2600);
+  assert.equal(a.totalReturnedIncludingCancellations, a.winningPayout + 2600);
+  for (const keys of [[], ['22:11'], ['22:12','22:12']]) {
+    doc.settlement = {cancelledKeys:keys,cancelledRaces:keys.length};
+    assert.throws(()=>audit(doc, official), /cancellation mismatch/);
+  }
+});

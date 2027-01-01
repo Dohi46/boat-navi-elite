@@ -20,13 +20,17 @@ def check(raw, updated):
             raise ValueError('changed forecast or previous settlement')
     done = [r['result'] for r in b if r.get('result')]
     totals = updated['settlement']
-    if totals['settledRaces'] != len(done) or totals['pendingRaces'] != len(b)-len(done):
+    cancelled = totals.get('cancelledKeys', [])
+    missing = [f"{int(r['venue'])}:{int(r['race'])}" for r in b if not r.get('result')]
+    if totals.get('cancelledRaces', 0) != len(cancelled) or (cancelled and cancelled != missing):
+        raise ValueError('inconsistent cancellation list')
+    if totals['settledRaces'] != len(done) or totals['pendingRaces'] != len(b)-len(done)-len(cancelled):
         raise ValueError('counts')
     for k in ('stake', 'payout'):
         if totals[k] != sum(r[k] for r in done) or totals[k] != sum(p[k] for r in done for p in r['picks']):
             raise ValueError(k)
     return dict(total=len(a), recovered=len(done)-sum(bool(r.get('result')) for r in a),
-                pending=len(b)-len(done))
+                pending=len(b)-len(done)-len(cancelled))
 
 
 def classify(doc, states, amounts):
@@ -97,6 +101,12 @@ def audit(day, now):
     if any(t.date() != day for t in cutoffs) or now < max(cutoffs)+timedelta(minutes=30):
         raise ValueError('invalid date or too early for closing audit')
     missing = [(r['venue'], r['race']) for r in raw['races'] if not r.get('result')]
+    if (raw.get('settlement') or {}).get('cancelledKeys'):
+        counts = check(raw, raw)
+        keys = [f'{v}:{n}' for v, n in official_cancellations(raw)]
+        if keys != raw['settlement']['cancelledKeys']:
+            raise ValueError('official cancellation mismatch')
+        return dict(counts, cancelled=len(keys))
     if not missing:
         check(raw, raw)
         return dict(total=len(cutoffs), recovered=0, pending=0)

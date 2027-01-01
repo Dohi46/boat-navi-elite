@@ -66,3 +66,20 @@ class Closing(unittest.TestCase):
         self.assertEqual(nearest_venues([('09:05',1,2),('09:00',1,1),('09:10',2,1),
                                          ('09:20',4,1),('09:12',3,1)]),
                          [(1,1,'09:00'),(2,1,'09:10'),(3,1,'09:12')])
+
+    def test_missing_and_zero_weather(self):
+        html = '水面気象情報 is-wind10 風速</span><span> ０ m </span>波高</span><span>０ cm</span>'
+        row = inspect_page(html, now, now + timedelta(minutes=1))
+        self.assertEqual((row['speed_mps'],row['wave_cm'],row['missing_fields']), ('0','0',[]))
+        self.assertIsNone(row['observed_at'])
+        self.assertFalse(row['prediction_allowed'])
+        self.assertEqual(inspect_page('',now,now)['missing_reason'], 'weather_section_absent')
+
+    def test_closed_snapshot(self):
+        raw = dict(races=[dict(venue=9,race=1,result=None)],
+                   settlement=dict(cancelledKeys=['9:1'],cancelledRaces=1,settledRaces=0,
+                                   pendingRaces=0,stake=0,payout=0))
+        self.assertEqual(reconcile.check(raw,raw)['pending'], 0)
+        raw['settlement']['cancelledKeys'] = ['9:2']
+        with self.assertRaises(ValueError):
+            reconcile.check(raw,raw)

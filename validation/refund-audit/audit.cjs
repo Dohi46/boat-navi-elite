@@ -83,6 +83,14 @@ function audit(snapshot, evidence) {
     && Array.isArray(evidence.races), 'different dates or missing input');
   const rows = index(snapshot.races);
   const official = index(evidence.races);
+  const closed = snapshot.settlement?.cancelledKeys;
+  if (closed !== undefined) {
+    const expected = [...rows.keys()].filter(k => official.get(k)?.status === 'cancelled');
+    requireValid(Array.isArray(closed) && closed.length === snapshot.settlement.cancelledRaces
+      && closed.length === expected.length && new Set(closed).size === closed.length
+      && expected.every(k => closed.includes(k) && rows.get(k).result == null),
+      'official cancellation mismatch');
+  }
   const totals = {eligible: 0, settled: 0, cancelled: 0, unresolved: 0, hits: 0, losses: 0,
     refunds: 0, winningPayout: 0, refundAmount: 0, stake: 0, hitRaces: 0,
     hitEligibleRaces: 0, cancelledStake: 0, savedPayoutMismatches: 0};
@@ -113,6 +121,8 @@ function audit(snapshot, evidence) {
   totals.returned = totals.winningPayout + totals.refundAmount;
   return {
     date: snapshot.date, ...totals,
+    totalRefundIncludingCancellations: totals.refundAmount + totals.cancelledStake,
+    totalReturnedIncludingCancellations: totals.returned + totals.cancelledStake,
     comparableWinningOnlyPct: totals.stake ? 100 * totals.winningPayout / totals.stake : null,
     comparableRefundInclusivePct: totals.stake ? 100 * totals.returned / totals.stake : null,
     allStakesRefundInclusivePct: totals.stake + totals.cancelledStake
