@@ -29,6 +29,40 @@ def check(raw, updated):
                 pending=len(b)-len(done))
 
 
+def classify(doc, states, amounts):
+    cancelled = []
+    for race in doc['races']:
+        key = int(race['venue']), int(race['race'])
+        result = race.get('result')
+        if states.get(key) == 'cancelled' and key not in amounts and result is None:
+            cancelled.append(key)
+            continue
+        if states.get(key) != 'result' or key not in amounts or not result:
+            raise ValueError(f'unresolved or conflicting result {key}')
+        combo, amount = amounts[key]
+        if result['winningCombinations'] != [dict(combination=combo, amount=amount)]:
+            raise ValueError(f'official payout mismatch {key}')
+    return cancelled
+
+
+def official_cancellations(doc):
+    import re
+    sys.path.insert(0, str(SCRIPT.parents[1]/'validation'/'v14-history'))
+    import collect
+    day = date.fromisoformat(doc['date'])
+    raw = collect.download(day)
+    rows = collect.build(day, raw)['races']
+    states = {(r['venue'], r['race']):r['status'] for r in rows}
+    amounts = {}
+    for venue, body in re.findall(r'(?ms)^(\d\d)KBGN(.*?)^\1KEND', collect.decode(day, raw)):
+        for n, combo, amount in re.findall(r'(?m)^ +(\d{1,2})R +([1-6]-[1-6]-[1-6]) +(\d+) ',body):
+            key = int(venue), int(n)
+            if key in amounts:
+                raise ValueError(f'ambiguous payout {key}')
+            amounts[key] = combo, int(amount)
+    return classify(doc, states, amounts)
+
+
 def replay(raw, source):
     day = date.fromisoformat(raw['date']).isoformat()
     with tempfile.TemporaryDirectory() as tmp:
@@ -46,6 +80,8 @@ def replay(raw, source):
         result = check(raw, json.loads(first))
         if run() != first:
             raise ValueError('non-idempotent settlement')
+        if result['pending']:
+            result['official_cancelled'] = official_cancellations(json.loads(first))
         return result
 
 
@@ -73,5 +109,5 @@ if __name__ == '__main__':
     from datetime import datetime, timezone
     result = audit(date.fromisoformat(sys.argv[1]), datetime.now(timezone.utc))
     print('Sandbox only:', result)
-    if result['pending']:
+    if result['pending'] != len(result.get('official_cancelled', [])):
         sys.exit('Missing results after replay')

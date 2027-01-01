@@ -45,3 +45,18 @@ class Closing(unittest.TestCase):
         self.assertNotIn('speed_mps', late)
         self.assertEqual(compare(candidate, lambda: now)['status'], 'withheld')
         self.assertEqual(get.call_count, 2)
+
+    def test_cancelled_requires_official_confirmation(self):
+        doc = dict(races=[dict(venue=9,race=1,result=None)])
+        key = (9,1)
+        classify = reconcile.classify
+        self.assertEqual(classify(doc,{key:'cancelled'},{}), [key])
+        for states in [{},{key:'result'},{key:'race_void'}]:
+            with self.assertRaises(ValueError):
+                classify(doc,states,{})
+        doc['races'][0]['result'] = dict(winningCombinations=[dict(combination='1-2-3',amount=100)])
+        with self.assertRaises(ValueError):
+            classify(doc,{key:'cancelled'}, {})
+        with self.assertRaises(ValueError):
+            classify(doc,{key:'result'}, {key:('1-2-3',200)})
+        self.assertEqual(classify(doc,{key:'result'}, {key:('1-2-3',100)}), [])

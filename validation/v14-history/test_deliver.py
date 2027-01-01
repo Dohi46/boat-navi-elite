@@ -33,10 +33,10 @@ class Delivery(unittest.TestCase):
         git('add', name)
         git('commit', '-m', name)
 
-    @patch('deliver.time.sleep')
-    def test_race(self, sleep):
+    @patch('deliver.time')
+    def test_race(self, clock):
         def race(*args):
-            if args[0] == 'push' and not sleep.called:
+            if args[0] == 'push' and not clock.sleep.called:
                 git('push', 'origin', 'writer:' + REF)
             return git(*args)
         with patch('deliver.git', race):
