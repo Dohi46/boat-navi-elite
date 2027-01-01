@@ -40,5 +40,27 @@ try{
  assert.equal(saved.races[0].result.payout,0,'A losing race has zero payout');
  assert.equal(saved.races[1].result,undefined,'Unavailable race results remain pending');
  assert.equal(saved.settlement.pendingRaces,1);
+ // A saved result with missing payouts must be retried, even if no result is null.
+ const original={venue:1,race:1,raceDate:date,capturedAt:'2027-01-01T00:00:00Z',features:{example:1},picks:[{pick:'1-2-3',stake:200,probability:0.1}]};
+ for(const bad of [undefined,[],[{combination:'1-2-3'}],[{combination:'1-2-3',amount:0}]]){
+  const partial={...original,result:{source:'boatraceopenapi-unofficial',winningCombinations:bad,stake:200,payout:0,hits:0,picks:[]}};
+  fs.writeFileSync(file,JSON.stringify({date,races:[partial],settlement:{pendingRaces:0}},null,2)+'\n');
+  const before=fs.readFileSync(file,'utf8');
+  fs.writeFileSync(preload,'global.fetch=async()=>({ok:true,json:async()=>({programs:{stadiums:{}}})});');
+  result=run();assert.equal(result.status,0,result.stderr);
+  assert.equal(fs.readFileSync(file,'utf8'),before,'HTTP 200 partial response must not rewrite saved data');
+  fs.writeFileSync(preload,'global.fetch=async()=>({ok:true,json:async()=>('+JSON.stringify(mockResponse)+')});');
+  result=run();assert.equal(result.status,0,result.stderr);
+  saved=JSON.parse(fs.readFileSync(file,'utf8'));
+  const {result: repaired,...unchanged}=saved.races[0];
+  assert.deepEqual(unchanged,original);
+  assert.equal(repaired.stake,200);
+  assert.equal(repaired.payout,2500);
+  assert.equal(saved.settlement.settledRaces,1);
+  assert.equal(saved.settlement.pendingRaces,0);
+  const repairedBytes=fs.readFileSync(file,'utf8');
+  result=run();assert.equal(result.status,0,result.stderr);
+  assert.equal(fs.readFileSync(file,'utf8'),repairedBytes);
+ }
  console.log('PASS: real settlement payout, repeat idempotence, and pending snapshot immutability, and confirmed losses');
 }finally{fs.rmSync(root,{recursive:true,force:true});}
