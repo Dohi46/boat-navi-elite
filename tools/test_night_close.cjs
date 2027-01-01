@@ -13,3 +13,21 @@ assert.throws(()=>validate(doc,day,new Date('2026-12-30T21:14:59+09:00')));
 assert.throws(()=>validate({...doc,races:[race,race]},day,evening));
 assert.throws(()=>validate({...doc,races:[]},day,morning));
 assert.throws(()=>validate({...doc,races:[{...race,cutoff:'bad'}]},day,morning));
+const {finalize}=require('./night_close.cjs');
+const mixed={races:[{...race,result:{stake:500}},{...race,race:11,result:null}],settlement:{pendingRaces:1}};
+for(const keys of [[],['20:12'],['20:11','20:11']]){
+  assert.throws(()=>finalize(mixed,()=>keys));
+  assert.equal(mixed.settlement.pendingRaces,1);
+}
+assert.throws(()=>finalize(mixed,()=>{throw Error('offline')}));
+const official=()=>['20:11'];
+assert.equal(finalize(mixed,official).length,1);
+assert.equal(mixed.settlement.pendingRaces,0);
+assert.equal(mixed.settlement.cancelledRaces,1);
+assert.equal(mixed.races[1].result,null);
+const saved=structuredClone(mixed);
+finalize(mixed,official);
+assert.deepEqual(mixed,saved);
+assert.throws(()=>finalize(mixed,()=>[]));
+mixed.races[1].result={stake:500};
+assert.throws(()=>finalize(mixed,official));

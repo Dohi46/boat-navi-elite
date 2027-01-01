@@ -30,6 +30,7 @@ jobs:
           node-version: '22'
       - run: |
           node tools/test_night_close.cjs
+          python3 -B tools/test_night_official.py
           node tools/test_settlement_execution.cjs
           node tools/test_settlement_audit.cjs
   close:
@@ -49,6 +50,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install lhafile==0.3.1
       - name: Verify one snapshot and publish only completed settlements
         env:
           day: ${{ inputs.day }}

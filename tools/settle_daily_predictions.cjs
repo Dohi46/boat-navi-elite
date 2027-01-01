@@ -28,6 +28,12 @@ async function main(){
   if(days<0||days>maxDays)continue;
   const file=path.join(dir,filename),doc=JSON.parse(fs.readFileSync(file,'utf8'));
   if(!Array.isArray(doc.races)||!doc.races.some(r=>!r.result))continue;
+  // Only night_close can certify a complete set of official cancellations.
+  if(doc.settlement?.cancelledKeys?.length){
+   const missing=doc.races.filter(r=>!r.result).map(r=>Number(r.venue)+':'+Number(r.race));
+   require('node:assert/strict').deepEqual(doc.settlement.cancelledKeys,missing);
+   continue;
+  }
   let data;
   try{data=await getResults(date);}catch(e){console.warn(date,'not available:',e.message);continue;}
   let settled=0;

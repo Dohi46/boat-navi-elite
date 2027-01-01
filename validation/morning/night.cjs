@@ -26,7 +26,7 @@ function night(clock,get,send,verify){
   if(!inputs) return 'outside';
   const revision=get('commits/main').sha;
   verify(revision,['.github/workflows/night-close.yml','validation/morning/night.cjs',
-    'tools/night_close.cjs','tools/settle_daily_predictions.cjs','validation/morning/gate.cjs']);
+    'tools/night_close.cjs','tools/night_official.py','tools/settle_daily_predictions.cjs','validation/morning/gate.cjs']);
   const file=get('contents/data/auto/'+inputs.day+'.json?ref='+revision);
   if(file.encoding!=='base64') throw Error('Snapshot unavailable');
   const state=check(now,inputs,JSON.parse(Buffer.from(file.content,'base64').toString()));

@@ -32,6 +32,24 @@ function validate(doc, day, now) {
   assert.ok(now.getTime() >= readyAt(doc, day), 'Not yet 30 minutes past last cutoff');
 }
 
+function finalize(doc, official) {
+  const missing = doc.races.filter(r=>!r.result).map(r=>Number(r.venue)+':'+Number(r.race));
+  const prior = doc.settlement?.cancelledKeys;
+  if (prior !== undefined) {
+    assert.deepEqual(prior, missing);
+    assert.equal(doc.settlement.cancelledRaces, missing.length);
+    assert.equal(doc.settlement.pendingRaces, 0);
+  }
+  if (missing.length) {
+    assert.deepEqual(official(doc), missing, 'Unresolved results. No partial publication');
+    if (!prior) {
+      assert.equal(doc.settlement.pendingRaces, missing.length);
+      Object.assign(doc.settlement, {pendingRaces:0, cancelledRaces:missing.length, cancelledKeys:missing});
+    }
+  }
+  return doc.races.map(r=>r.result).filter(Boolean);
+}
+
 function close(now = new Date()) {
   const day = target(now);
   const file = path.join('data', 'auto', day + '.json');
@@ -46,18 +64,20 @@ function close(now = new Date()) {
     const copy = path.join(cwd, file);
     fs.mkdirSync(path.dirname(copy), {recursive:true});
     fs.writeFileSync(copy, original);
-    if (before.races.some(r => !r.result)) {
+    if (!before.settlement?.cancelledKeys && before.races.some(r => !r.result)) {
       execFileSync(process.execPath, [path.join(__dirname, 'settle_daily_predictions.cjs')], {cwd, stdio:'inherit', timeout:60000});
     }
-    const bytes = fs.readFileSync(copy);
+    let bytes = fs.readFileSync(copy);
     const after = JSON.parse(bytes);
-    const results = after.races.map(r => r.result);
-    assert.ok(results.every(Boolean), 'Unresolved results. No partial publication');
+    const results = finalize(after, doc => JSON.parse(execFileSync('python3',
+      ['-B',path.join(__dirname,'night_official.py')], {input:JSON.stringify(doc),timeout:50000})));
+    if (!before.settlement?.cancelledKeys && after.settlement.cancelledKeys)
+      bytes = Buffer.from(JSON.stringify(after,null,2)+'\n');
     assert.deepEqual({...after, settlement:before.settlement,
       races:after.races.map((r,i) => ({...r,result:before.races[i].result}))},
       {...before, settlement:before.settlement});
     before.races.forEach((r,i) => {
-      if (r.result) assert.deepEqual(results[i], r.result);
+      if (r.result) assert.deepEqual(after.races[i].result, r.result);
     });
     assert.equal(after.settlement.pendingRaces, 0);
     assert.equal(after.settlement.settledRaces, results.length);
@@ -67,10 +87,10 @@ function close(now = new Date()) {
     }
     assert.ok(fs.readFileSync(file).equals(original));
     if (!bytes.equals(original)) fs.writeFileSync(file, bytes);
-    console.log(day, 'verified', results.length, 'new', before.races.filter(r=>!r.result).length);
+    console.log(day, 'verified', results.length, 'new', results.length-before.races.filter(r=>r.result).length, 'cancelled',after.settlement.cancelledRaces||0);
   } finally {
     fs.rmSync(cwd, {recursive:true,force:true});
   }
 }
-module.exports = {target, validate, readyAt};
+module.exports = {target, validate, readyAt, finalize};
 if (require.main === module) close();
