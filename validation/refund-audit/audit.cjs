@@ -36,7 +36,14 @@ function compareRace(pred, official) {
       'invalid virtual stake: ' + key);
     return {pick: p.pick, stake: p.stake, boats};
   });
+  requireValid(new Set(picks.map(p => p.pick)).size === picks.length, 'duplicate pick: ' + key);
   const stake = picks.reduce((sum, p) => sum + p.stake, 0);
+  requireValid(Number.isSafeInteger(stake), 'unsafe stake');
+  if (official.status === 'trifecta_void') {
+    requireValid(!('winningCombinations' in official || 'refundedBoats' in official),
+      'contradictory void: ' + key);
+    return {key, status:'trifecta_void', voidStake:stake, savedConflict:pred.result != null};
+  }
   if (official.status === 'cancelled') {
     requireValid(!('winningCombinations' in official || 'refundedBoats' in official),
       'contradictory cancellation: ' + key);
@@ -91,7 +98,7 @@ function audit(snapshot, evidence) {
       && expected.every(k => closed.includes(k) && rows.get(k).result == null),
       'official cancellation mismatch');
   }
-  const totals = {eligible: 0, settled: 0, cancelled: 0, unresolved: 0, hits: 0, losses: 0,
+  const totals = {voidRaces:0, voidStake:0, eligible: 0, settled: 0, cancelled: 0, unresolved: 0, hits: 0, losses: 0,
     refunds: 0, winningPayout: 0, refundAmount: 0, stake: 0, hitRaces: 0,
     hitEligibleRaces: 0, cancelledStake: 0, savedPayoutMismatches: 0};
   const details = [];
@@ -105,6 +112,12 @@ function audit(snapshot, evidence) {
     }
     const item = compareRace(pred, official.get(key));
     details.push(item);
+    if (item.status === 'trifecta_void') {
+      totals.voidRaces++;
+      totals.voidStake += item.voidStake;
+      totals.savedPayoutMismatches += +item.savedConflict;
+      continue;
+    }
     if (item.status === 'cancelled') {
       totals.cancelled++;
       totals.cancelledStake += item.cancelledStake;
@@ -119,14 +132,21 @@ function audit(snapshot, evidence) {
       totals[k] += item[k];
   }
   totals.returned = totals.winningPayout + totals.refundAmount;
+  const purchaseTotal = totals.stake + totals.cancelledStake + totals.voidStake;
+  const refundTotal = totals.refundAmount + totals.cancelledStake + totals.voidStake;
+  const gross = totals.winningPayout + refundTotal;
+  requireValid([purchaseTotal, refundTotal, gross].every(Number.isSafeInteger)
+    && refundTotal <= purchaseTotal, 'unsafe amounts');
+  const complete = !totals.unresolved && !totals.savedPayoutMismatches;
+  const rate = (amount, stake) => complete && stake ? 100 * amount / stake : null;
   return {
-    date: snapshot.date, ...totals,
-    totalRefundIncludingCancellations: totals.refundAmount + totals.cancelledStake,
-    totalReturnedIncludingCancellations: totals.returned + totals.cancelledStake,
-    comparableWinningOnlyPct: totals.stake ? 100 * totals.winningPayout / totals.stake : null,
-    comparableRefundInclusivePct: totals.stake ? 100 * totals.returned / totals.stake : null,
-    allStakesRefundInclusivePct: totals.stake + totals.cancelledStake
-      ? 100 * (totals.returned + totals.cancelledStake) / (totals.stake + totals.cancelledStake) : null,
+    date: snapshot.date, ...totals, complete,
+    purchaseTotal: complete ? purchaseTotal : null,
+    totalRefundIncludingCancellations: complete ? refundTotal : null,
+    totalReturnedIncludingCancellations: complete ? gross : null,
+    comparableWinningOnlyPct: rate(totals.winningPayout, totals.stake),
+    comparableRefundInclusivePct: rate(totals.returned, totals.stake),
+    allStakesRefundInclusivePct: rate(gross, purchaseTotal),
     details
   };
 }
