@@ -1264,6 +1264,12 @@ $('recordSource')?.addEventListener('change',e=>{recordSourceFilter=e.target.val
   const races=snapshot.races.filter(r=>venueEl.value==='all'||String(r.venue)===venueEl.value);
   const info=document.createElement('div');info.className='status';
   info.textContent='表示 '+races.length+' / '+snapshot.races.length+'レース ／ タップで買い目を展開';
+  const cancelled=new Set(snapshot.settlement?.cancelledKeys||[]);
+  const isCancelled=r=>!r.result&&cancelled.has(Number(r.venue)+':'+Number(r.race));
+  if(cancelled.size){
+   const closed=races.filter(isCancelled).length,done=races.filter(r=>r.result).length;
+   info.textContent+=' ／ 精算済み '+done+'R ／ 公式中止 '+closed+'R ／ 結果待ち '+(races.length-done-closed)+'R';
+  }
   host.append(info);
   if(!races.length){const empty=document.createElement('div');empty.className='notice';empty.textContent='該当するレースがありません。';host.append(empty);return;}
   const byVenue=new Map();
@@ -1279,6 +1285,7 @@ $('recordSource')?.addEventListener('change',e=>{recordSourceFilter=e.target.val
     const name=document.createElement('strong');name.textContent=r.race+'R';
     const top=Array.isArray(r.picks)&&r.picks.length?r.picks[0].pick:'—';
     const hint=document.createElement('span');hint.className='tiny muted';hint.textContent='本命 '+top+'　▸';
+    if(isCancelled(r))name.textContent+='（公式中止）';
     title.append(name,hint);detail.append(title);
     const meta=document.createElement('div');meta.className='status';meta.style.marginTop='8px';
     meta.textContent='締切 '+(r.cutoff||'未取得')+' ／ '+(phaseLabel[r.predictionPhase]||'予想時点不明')+' ／ 展示 '+(Number(r.exhibitionCount)||0)+'件';
