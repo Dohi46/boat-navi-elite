@@ -60,13 +60,19 @@ def weather(stadiums, stamp):
                 for field in water.FIELDS:
                     if field not in row['values']:
                         missing[field + ('_null' if race['preview'].get(field) is None else '_invalid')] += 1
-    candidate = None
-    if candidates:
-        deadline, venue, number = min(candidates)
-        candidate = (venue, number, deadline)
-    return dict(official_candidate=candidate, available_fields=available, total=len(seen), eligible=len(rows), coverage=water.coverage(rows, len(rows)),
+    return dict(official_candidates=nearest_venues(candidates), available_fields=available, total=len(seen), eligible=len(rows), coverage=water.coverage(rows, len(rows)),
                 minutes_to_cutoff={k: water.coverage(v, len(v)) for k,v in groups.items()},
                 reasons=Counter(x['reason'] for x in rows), missing=missing, observed_at=None)
+
+
+def nearest_venues(candidates):
+    # Sample one upcoming race per venue, independent of prediction inputs.
+    selected = {}
+    for deadline, venue, number in sorted(candidates):
+        selected.setdefault(venue, (venue, number, deadline))
+        if len(selected) == 3:
+            break
+    return list(selected.values())
 
 
 def main_snapshot(day):
@@ -181,13 +187,18 @@ def observe(clock=now):
                 out['coverage_error'] = str(exc)[:160]
         except Exception as exc:
             out['viewer_error'] = str(exc)[:200]
-    candidate = out.get('weather', {}).pop('official_candidate', None)
-    if candidate:
+    candidates = out.get('weather', {}).pop('official_candidates', [])
+    for index, candidate in enumerate(candidates):
         try:
             from beforeinfo import compare
-            out['official_weather'] = compare(candidate, clock)
+            sample = compare(candidate, clock)
         except Exception as exc:
-            out['official_error'] = str(exc)[:160]
+            sample = dict(status='error', error=str(exc)[:160], prediction_allowed=False)
+            if not index:
+                out['official_error'] = sample['error']
+        if not index and sample['status'] != 'error':
+            out['official_weather'] = sample
+        out.setdefault('official_samples', []).append(dict(sample, venue=candidate[0], race=candidate[1]))
     return out
 
 

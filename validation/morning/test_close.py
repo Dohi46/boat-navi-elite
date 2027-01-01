@@ -60,3 +60,9 @@ class Closing(unittest.TestCase):
         with self.assertRaises(ValueError):
             classify(doc,{key:'result'}, {key:('1-2-3',200)})
         self.assertEqual(classify(doc,{key:'result'}, {key:('1-2-3',100)}), [])
+
+    def test_weather_sample_bound(self):
+        from observe import nearest_venues
+        self.assertEqual(nearest_venues([('09:05',1,2),('09:00',1,1),('09:10',2,1),
+                                         ('09:20',4,1),('09:12',3,1)]),
+                         [(1,1,'09:00'),(2,1,'09:10'),(3,1,'09:12')])
